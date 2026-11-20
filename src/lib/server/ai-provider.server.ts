@@ -1,6 +1,6 @@
 import { requireBrandContext } from "./auth-context.server";
 import { reserveAiCall, finishAiCall, associateAiResponse } from "./ai-calls.server";
-import { aiProviderMessage } from "../ai-call-policy";
+import { AiProviderUnavailableError, aiProviderMessage } from "../ai-call-policy";
 import { previewAiAllowed, previewAiResponse } from "./preview-ai.server";
 /**
  * The single server-side AI integration for MarketingPilot.
@@ -12,10 +12,35 @@ import { previewAiAllowed, previewAiResponse } from "./preview-ai.server";
 
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 const GEMINI_OPENAI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai";
+const GROQ_OPENAI_BASE_URL = "https://api.groq.com/openai/v1";
 const TEXT_REQUEST_TIMEOUT_MS = 120_000;
 const IMAGE_REQUEST_TIMEOUT_MS = 180_000;
+const RETRYABLE_PROVIDER_STATUSES = new Set([500, 502, 503, 504]);
+const GROQ_FALLBACK_TEXT_MODEL = "openai/gpt-oss-120b";
 
-export type TextAiProvider = "openrouter" | "gemini";
+/** Retry one transient upstream failure without retrying quota or authorization errors. */
+export async function retryTransientProviderResponse(
+  send: () => Promise<Response>,
+  wait: () => Promise<void> = () => new Promise((resolve) => setTimeout(resolve, 400)),
+) {
+  const first = await send();
+  if (!RETRYABLE_PROVIDER_STATUSES.has(first.status)) return first;
+  await wait();
+  return send();
+}
+
+/** Keep generation available during model-specific Groq overloads without changing providers. */
+export async function requestGroqWithModelFallback(
+  sendPrimary: () => Promise<Response>,
+  sendFallback: () => Promise<Response>,
+  wait?: () => Promise<void>,
+) {
+  const primary = await retryTransientProviderResponse(sendPrimary, wait);
+  if (primary.status !== 503) return primary;
+  return sendFallback();
+}
+
+export type TextAiProvider = "openrouter" | "gemini" | "groq";
 
 export const OPENROUTER_TEXT_MODEL =
   process.env["OPENROUTER_TEXT_MODEL"]?.trim() || "openai/gpt-4.1-mini";
@@ -23,12 +48,31 @@ export const OPENROUTER_IMAGE_MODEL =
   process.env["OPENROUTER_IMAGE_MODEL"]?.trim() || "openai/gpt-image-2.5-sunburst";
 export const GEMINI_TEXT_MODEL =
   process.env["GEMINI_TEXT_MODEL"]?.trim() || "gemini-3.1-flash-lite";
+export const GROQ_TEXT_MODEL = process.env["GROQ_TEXT_MODEL"]?.trim() || "openai/gpt-oss-20b";
 
 export function configuredTextAiProvider(): TextAiProvider {
   const configured = process.env["AI_TEXT_PROVIDER"]?.trim().toLowerCase();
   if (!configured || configured === "openrouter") return "openrouter";
   if (configured === "gemini") return "gemini";
-  throw new Error("Az AI_TEXT_PROVIDER értéke csak openrouter vagy gemini lehet.");
+  if (configured === "groq") return "groq";
+  throw new Error("Az AI_TEXT_PROVIDER értéke csak openrouter, gemini vagy groq lehet.");
+}
+
+/** Safe operator diagnostics; never returns or logs the credential value. */
+export function textAiProviderStatus() {
+  const configured = process.env["AI_TEXT_PROVIDER"]?.trim().toLowerCase() || "openrouter";
+  const provider = ["openrouter", "gemini", "groq"].includes(configured)
+    ? (configured as TextAiProvider)
+    : null;
+  const keyName =
+    provider === "groq"
+      ? "GROQ_API_KEY"
+      : provider === "gemini"
+        ? "GEMINI_API_KEY"
+        : provider === "openrouter"
+          ? "OPENROUTER_API_KEY"
+          : null;
+  return { provider, keyConfigured: keyName ? Boolean(process.env[keyName]?.trim()) : false };
 }
 
 type ChatMessage = {
@@ -40,14 +84,19 @@ type JsonSchema = Record<string, unknown>;
 
 function requireOpenRouterKey() {
   const key = process.env["OPENROUTER_API_KEY"]?.trim();
-  if (!key) throw new Error("Hiányzik az OPENROUTER_API_KEY konfigurációja.");
+  if (!key) throw new AiProviderUnavailableError(aiProviderMessage(503));
   return key;
 }
 
 function requireProviderKey(provider: TextAiProvider) {
   if (provider === "openrouter") return requireOpenRouterKey();
+  if (provider === "groq") {
+    const key = process.env["GROQ_API_KEY"]?.trim();
+    if (!key) throw new AiProviderUnavailableError(aiProviderMessage(503));
+    return key;
+  }
   const key = process.env["GEMINI_API_KEY"]?.trim();
-  if (!key) throw new Error("Hiányzik a GEMINI_API_KEY konfigurációja.");
+  if (!key) throw new AiProviderUnavailableError(aiProviderMessage(503));
   return key;
 }
 
@@ -78,12 +127,21 @@ async function request(
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = previewFixture ? previewAiResponse(body) : await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
+    const send = (requestBody: Record<string, unknown>) =>
+      fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify(requestBody),
+        signal: controller.signal,
+      });
+    const response = previewFixture
+      ? previewAiResponse(body)
+      : provider === "groq" && body.model === GROQ_TEXT_MODEL
+        ? await requestGroqWithModelFallback(
+            () => send(body),
+            () => send({ ...body, model: GROQ_FALLBACK_TEXT_MODEL }),
+          )
+        : await retryTransientProviderResponse(() => send(body));
     // Retain no provider body in logs or client-facing errors.
     const json = response.headers.get("content-type")?.includes("application/json")
       ? await response
@@ -117,10 +175,11 @@ async function request(
       latencyMs: Date.now() - started,
       errorCode: code,
     });
-    throw new Error(
+    throw new AiProviderUnavailableError(
       code === "TIMEOUT"
-        ? "A generálás túl sokáig tartott. Próbáld újra; a mentett tartalmaid megmaradnak."
+        ? "A generálás túl sokáig tartott. Az ötletedet piszkozatként elmentjük."
         : aiProviderMessage(503),
+      code === "TIMEOUT" ? undefined : 503,
     );
   } finally {
     clearTimeout(timeout);
@@ -145,7 +204,13 @@ export function chatRequestBody(
   provider: TextAiProvider = configuredTextAiProvider(),
 ) {
   return {
-    model: input.model ?? (provider === "gemini" ? GEMINI_TEXT_MODEL : OPENROUTER_TEXT_MODEL),
+    model:
+      input.model ??
+      (provider === "gemini"
+        ? GEMINI_TEXT_MODEL
+        : provider === "groq"
+          ? GROQ_TEXT_MODEL
+          : OPENROUTER_TEXT_MODEL),
     messages: input.messages,
     max_tokens: Math.max(1, Math.min(16_000, input.maxTokens ?? 16_000)),
     ...(provider === "openrouter" ? { usage: { include: true } } : {}),
@@ -156,15 +221,24 @@ export function chatRequestBody(
   };
 }
 
+export function textCompletionUrl(provider: TextAiProvider) {
+  const baseUrl =
+    provider === "gemini"
+      ? GEMINI_OPENAI_BASE_URL
+      : provider === "groq"
+        ? GROQ_OPENAI_BASE_URL
+        : OPENROUTER_BASE_URL;
+  return `${baseUrl}/chat/completions`;
+}
+
 export function openRouterChat(input: ChatInput) {
   const remaining =
     input.deadlineAt === undefined ? TEXT_REQUEST_TIMEOUT_MS : input.deadlineAt - Date.now();
   if (remaining < 1000)
     throw new Error("Az AI-tervezés elérte az időkorlátot. A már elmentett hetek megmaradnak.");
   const provider = configuredTextAiProvider();
-  const baseUrl = provider === "gemini" ? GEMINI_OPENAI_BASE_URL : OPENROUTER_BASE_URL;
   return request(
-    `${baseUrl}/chat/completions`,
+    textCompletionUrl(provider),
     chatRequestBody(input, provider),
     Math.min(TEXT_REQUEST_TIMEOUT_MS, remaining),
     input.schemaName,

@@ -19,6 +19,7 @@ import {
 } from "@/lib/server/store.server";
 import { requestAiJson } from "@/lib/server/ai-json.server";
 import { generateFactualPost } from "@/lib/server/post-content.server";
+import { shouldSaveIdeaAsOfflineDraft, offlineIdeaVariants } from "@/lib/offline-post-draft";
 import {
   FACTUAL_CONTENT_RULES,
   assertContentReady,
@@ -31,6 +32,8 @@ import { marketWritingRules } from "@/i18n/prompts/hu-RO";
 import { MainChannelSchema } from "./main-channel";
 import { channelSwitchSource, commitChannelSwitch, restoreChannelText } from "./server/post-channel.server";
 import { postCopyText } from "./post-editor";
+import { CreativeDraftSchema, type CreativeDraft } from "./post-creative";
+import { generateFivePostSeries, fivePostRoles } from "./server/five-post-series.server";
 import {
   generateOpeningOptions,
   generateQuestionClosings,
@@ -659,9 +662,179 @@ export const generatePostVariants = createServerFn({ method: "POST" })
       await transact((database) => completeAiJob(database, job.id));
       return getPostSnapshot(postId, context.user.id, context.workspace.id);
     } catch (cause) {
+      if (shouldSaveIdeaAsOfflineDraft(cause, data.postId)) {
+        try {
+          const fallbackPostId = await transact((database) => {
+            const timestamp = nowIso();
+            const post: PostRecord = {
+              id: newId("post"),
+              workspaceId: context.workspace.id,
+              brandId: brand.id,
+              campaignId: null,
+              title: data.title,
+              goal: data.goal,
+              audience: data.audience || brand.audience,
+              language: data.language || brand.languageMarket,
+              tone: data.tone || voice.tone,
+              status: "draft",
+              scheduledAt: null,
+              timezone: "Europe/Bucharest",
+              mediaAssetIds: [],
+              platforms: data.platforms,
+              hooks: [],
+              selectedHook: null,
+              abVariants: [],
+              adCopies: [],
+              createdAt: timestamp,
+              updatedAt: timestamp,
+            };
+            database.posts.push(post);
+            for (const item of offlineIdeaVariants(data.topic, data.platforms))
+              database.postVariants.push({
+                id: newId("variant"),
+                postId: post.id,
+                platform: item.platform as PostPlatform,
+                verificationWarnings: item.ellenorizendo,
+                content: item.content,
+                hashtags: item.hashtags,
+                cta: item.cta,
+                status: "draft",
+                createdAt: timestamp,
+                updatedAt: timestamp,
+              });
+            return post.id;
+          });
+          await transact((database) => completeAiJob(database, job.id, "AI_UNAVAILABLE_OFFLINE_DRAFT"));
+          const snapshot = await getPostSnapshot(fallbackPostId, context.user.id, context.workspace.id);
+          if (!snapshot) throw new Error("A piszkozat mentése nem sikerült.");
+          return snapshot;
+        } catch (fallbackError) {
+          await transact((database) => completeAiJob(database, job.id, "OFFLINE_DRAFT_SAVE_FAILED"));
+          throw fallbackError;
+        }
+      }
       await transact((database) =>
         completeAiJob(database, job.id, cause instanceof Error ? cause.message : "AI hiba"),
       );
+      throw cause;
+    }
+  });
+
+const FivePostSeriesInputSchema = z.object({
+  topic: z.string().trim().min(5).max(2000),
+  platform: MainChannelSchema,
+}).strict();
+
+const seriesRoleLabels: Record<(typeof fivePostRoles)[number], string> = {
+  figyelemfelkeltés: "Figyelemfelkeltés",
+  tanítás: "Hasznos tudnivaló",
+  értékbemutatás: "Az érték bemutatása",
+  "gyakori kérdés": "Gyakori kérdés",
+  "cselekvésre ösztönzés": "Következő lépés",
+};
+
+/** Creates all five posts only after the complete, checked series is ready. */
+export const generateFivePostSeriesDrafts = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) => FivePostSeriesInputSchema.parse(data))
+  .handler(async ({ data }) => {
+    const context = await requireBrandContext();
+    const brand = context.activeBrand;
+    if (!brand) throw new Error("Még nincs aktív vállalkozásod.");
+    const businessContext = buildBusinessContext(brand, brand.profile, {
+      goal: "Ötposztos sorozat",
+      audience: brand.audience,
+      language: brand.languageMarket,
+      platform: data.platform,
+    });
+    const job = await transact((db) => createAiJob(db, {
+      workspaceId: context.workspace.id,
+      brandId: brand.id,
+      type: "content",
+      input: { kind: "five_post_series", topic: data.topic, platform: data.platform },
+    }));
+    await transact((db) => startAiJob(db, job.id));
+
+    try {
+      const result = await generateFivePostSeries({
+        businessContext,
+        topic: data.topic,
+        platform: data.platform,
+      });
+      const posts = await transact((db) => {
+        const timestamp = nowIso();
+        const created = result.posts.map((item, index) => {
+          const role = fivePostRoles[index]!;
+          const title = `${data.topic.slice(0, 78)} · ${seriesRoleLabels[role]}`;
+          const post: PostRecord = {
+            id: newId("post"),
+            workspaceId: context.workspace.id,
+            brandId: brand.id,
+            campaignId: null,
+            title,
+            goal: seriesRoleLabels[role],
+            audience: brand.audience,
+            language: brand.languageMarket,
+            tone: brand.profile.tone,
+            status: "draft",
+            scheduledAt: null,
+            timezone: "Europe/Bucharest",
+            mediaAssetIds: [],
+            platforms: [data.platform],
+            hooks: [],
+            selectedHook: null,
+            abVariants: [],
+            adCopies: [],
+            createdAt: timestamp,
+            updatedAt: timestamp,
+          };
+          db.posts.push(post);
+          db.postVariants.push({
+            id: newId("variant"),
+            postId: post.id,
+            platform: data.platform,
+            content: item.content,
+            hashtags: item.hashtags,
+            cta: item.cta,
+            verificationWarnings: item.ellenorizendo,
+            status: contentPlaceholders(item.content, item.cta, ...item.hashtags).length ? "draft" : "prepared",
+            createdAt: timestamp,
+            updatedAt: timestamp,
+          });
+
+          const templates = ["editorial", "overlay", "minimal"] as const;
+          const format = index % 2 === 0 ? "portrait" : "square";
+          const caption = [item.content, item.hashtags.join(" ")].filter(Boolean).join("\n\n");
+          const draft: CreativeDraft = CreativeDraftSchema.parse({
+            format,
+            template: templates[index % templates.length],
+            caption,
+            slides: [{
+              headline: item.graphic.headline,
+              body: item.graphic.body,
+              cta: item.graphic.cta,
+              imageId: null,
+            }],
+          });
+          const creativeJob = createAiJob(db, {
+            workspaceId: context.workspace.id,
+            brandId: brand.id,
+            type: "content",
+            input: { kind: "creative_draft", postId: post.id, draft },
+          });
+          startAiJob(db, creativeJob.id);
+          completeAiJob(db, creativeJob.id);
+          return { id: post.id, title, role: seriesRoleLabels[role] };
+        });
+        completeAiJob(db, job.id);
+        return created;
+      });
+      return { posts };
+    } catch (cause) {
+      await transact((db) => completeAiJob(
+        db,
+        job.id,
+        cause instanceof Error ? cause.message : "Az ötposztos sorozat nem készült el.",
+      ));
       throw cause;
     }
   });

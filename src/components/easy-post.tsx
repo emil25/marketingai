@@ -9,6 +9,7 @@ import { Card } from "./ui/card";
 import { useUiMode } from "./ui-mode";
 import {
   generatePostVariants,
+  generateFivePostSeriesDrafts,
   updatePost,
   rewritePostVariant,
   switchPostChannel,
@@ -37,6 +38,7 @@ import { mainChannel, type MainChannel } from "@/lib/main-channel";
 import { ContentReviewNotice } from "./content-review-notice";
 import { appendQuestionClosing, replaceOpeningLine } from "@/lib/post-quick-actions";
 import { saveBrandOfferDetails } from "@/lib/workspace.functions";
+import { AI_UNAVAILABLE_DRAFT_MARKER } from "@/lib/offline-post-draft";
 const labels: Record<PostPlatform, string> = {
   facebook: "Facebook",
   instagram: "Instagram",
@@ -81,6 +83,9 @@ export function EasyPost({
   const [similarPosts, setSimilarPosts] = useState<PostSnapshot[]>([]);
   const [similarText, setSimilarText] = useState("");
   const [similarTextPosts, setSimilarTextPosts] = useState<PostSnapshot[]>([]);
+  const [seriesTopic, setSeriesTopic] = useState("");
+  const [seriesPlatform, setSeriesPlatform] = useState<MainChannel>(() => mainChannel(brand?.profile));
+  const [seriesPosts, setSeriesPosts] = useState<Array<{ id: string; title: string; role: string }>>([]);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
@@ -159,6 +164,7 @@ export function EasyPost({
   }, [post?.post.id, loadPublicationInfo]);
   const [placeholderValues, setPlaceholderValues] = useState<Record<string, string>>({});
   const generation = useServerFn(generatePostVariants);
+  const generateSeries = useServerFn(generateFivePostSeriesDrafts);
   const save = useServerFn(updatePost);
   const rewrite = useServerFn(rewritePostVariant);
   const switchChannel = useServerFn(switchPostChannel);
@@ -195,6 +201,9 @@ export function EasyPost({
   // Route identity changes remount this component; mode changes do not discard the draft.
   const variant = post?.variants[selected];
   const fullText = variant ? postCopyText(variant) : "";
+  const offlineDraft = Boolean(
+    variant?.verificationWarnings?.includes(AI_UNAVAILABLE_DRAFT_MARKER),
+  );
   const missing = contentPlaceholders(editing ? text : fullText);
   const published = variant?.status === "published";
   const manualPublishLabel = variant?.platform === "instagram" ? "az Instagramra" : "a Facebookra";
@@ -247,7 +256,13 @@ export function EasyPost({
     try {
       await action();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Nem sikerült. Próbáld újra.");
+      setError(
+        name === "generate" && post
+          ? "Az AI most nem válaszol. A mentett ötleted megmaradt; szerkesztheted, vagy később újra próbálhatod."
+          : cause instanceof Error
+            ? cause.message
+            : "Nem sikerült. Próbáld újra.",
+      );
     } finally {
       inFlight.current = false;
       setBusy("");
@@ -267,6 +282,9 @@ export function EasyPost({
             content: value,
             cta: "",
             hashtags: [],
+            verificationWarnings: offlineDraft && value !== variant.content
+              ? variant.verificationWarnings?.filter((warning) => warning !== AI_UNAVAILABLE_DRAFT_MARKER)
+              : variant.verificationWarnings,
             status: published
               ? "published"
               : contentPlaceholders(value).length
@@ -280,6 +298,16 @@ export function EasyPost({
     setPost(next);
     setSaveState("Automatikusan mentve");
     return next;
+  }
+  function acceptRewrite(next: PostSnapshot | null, variantId: string) {
+    if (!next) throw new Error("Az átírt posztot nem sikerült betölteni.");
+    setPost(next);
+    setPreviousVersionId(
+      next.versions
+        .slice()
+        .reverse()
+        .find((version) => version.variantId === variantId)?.id ?? null,
+    );
   }
   useEffect(() => {
     if (!editing || text === fullText || busy || error) return;
@@ -322,6 +350,30 @@ export function EasyPost({
       setSaveState("Automatikusan mentve");
       await router.invalidate();
       await router.navigate({ to: "/app/posts/$id", params: { id: result.post.id } });
+    });
+  }
+  async function retryOfflineDraftWithAi() {
+    if (!brand || !post || !variant || offlineDraft === false) return;
+    await run("generate", async () => {
+      const result = await generation({
+        data: {
+          postId: post.post.id,
+          title: post.post.title,
+          goal: post.post.goal,
+          audience: post.post.audience,
+          region: brand.cityRegion,
+          language: post.post.language,
+          tone: post.post.tone,
+          ctaStyle: brand.profile.ctaStyle,
+          platforms: [variant.platform],
+          topic: fullText,
+        },
+      });
+      if (!result) throw new Error("A mentett ötlet megmaradt, de új poszt most nem készült.");
+      setPost(result);
+      setEditing(false);
+      setSaveState("Automatikusan mentve");
+      await router.invalidate();
     });
   }
   async function improvePastedText() {
@@ -471,6 +523,16 @@ export function EasyPost({
       const result = await makeSimilarFromText({ data: { text: similarText } });
       setSimilarTextPosts(result.posts);
       await router.invalidate();
+    });
+  }
+  async function makeFivePostSeries() {
+    await run("series", async () => {
+      setSeriesPosts([]);
+      const result = await generateSeries({ data: { topic: seriesTopic, platform: seriesPlatform } });
+      if (result.posts.length !== 5) throw new Error("Nem készült el mind az öt poszt. Próbáld újra.");
+      setSeriesPosts(result.posts);
+      await router.invalidate();
+      toast.success("Az öt poszt és a szerkeszthető grafikavázlatok elkészültek.");
     });
   }
   async function copy(open = false) {
@@ -684,25 +746,78 @@ export function EasyPost({
             </Button>
           </details>
           {mode === "detailed" && (
-            <details className="mt-3 rounded-xl border p-4">
-              <summary className="min-h-11 cursor-pointer font-medium">Ez bejött, készíts hasonlót</summary>
-              <p className="mt-2 text-sm text-muted-foreground">A felépítést és a hosszát követjük, a szöveget nem másoljuk.</p>
-              <Textarea aria-label="Jól működő poszt mintája" className="mt-3 min-h-32" value={similarText} maxLength={10000} disabled={blocked} onChange={(event) => setSimilarText(event.target.value)} placeholder="Illeszd be a mintának szánt posztot…" />
-              <Button className="mt-3 min-h-11" disabled={blocked || similarText.trim().length < 10} onClick={() => void makeSimilarFromPastedText()}>Készíts 3 hasonlót</Button>
-              {similarTextPosts.length > 0 && <ul className="mt-3 grid gap-2">{similarTextPosts.map((item) => <li key={item.post.id}><Link className="inline-flex min-h-11 items-center underline" to="/app/posts/$id" params={{ id: item.post.id }}>{item.post.title}</Link></li>)}</ul>}
-            </details>
+            <>
+              <details className="mt-3 rounded-xl border p-4">
+                <summary className="min-h-11 cursor-pointer font-medium">Ez bejött, készíts hasonlót</summary>
+                <p className="mt-2 text-sm text-muted-foreground">A felépítést és a hosszát követjük, a szöveget nem másoljuk.</p>
+                <Textarea aria-label="Jól működő poszt mintája" className="mt-3 min-h-32" value={similarText} maxLength={10000} disabled={blocked} onChange={(event) => setSimilarText(event.target.value)} placeholder="Illeszd be a mintának szánt posztot…" />
+                <Button className="mt-3 min-h-11" disabled={blocked || similarText.trim().length < 10} onClick={() => void makeSimilarFromPastedText()}>Készíts 3 hasonlót</Button>
+                {similarTextPosts.length > 0 && <ul className="mt-3 grid gap-2">{similarTextPosts.map((item) => <li key={item.post.id}><Link className="inline-flex min-h-11 items-center underline" to="/app/posts/$id" params={{ id: item.post.id }}>{item.post.title}</Link></li>)}</ul>}
+              </details>
+              <details className="mt-3 rounded-xl border p-4">
+                <summary className="min-h-11 cursor-pointer font-medium">Ötposztos sorozat</summary>
+                <p className="mt-2 text-sm text-muted-foreground">Egy témából öt külön poszt készül: figyelemfelkeltő, tanító, értékbemutató, gyakori kérdésre válaszoló és felhívással záró. Mindegyikhez külön, szerkeszthető grafikai vázlatot kapsz, a vállalkozásod színeivel és betűivel.</p>
+                <label className="mt-3 block font-medium" htmlFor="five-post-topic">Téma vagy ajánlat</label>
+                <Textarea
+                  id="five-post-topic"
+                  aria-label="Az ötposztos sorozat témája"
+                  className="mt-2 min-h-24"
+                  value={seriesTopic}
+                  maxLength={2000}
+                  disabled={blocked}
+                  onChange={(event) => setSeriesTopic(event.target.value)}
+                  placeholder="Például: a hétvégi nyitvatartás vagy egy megadott új termék"
+                />
+                <label className="mt-3 block font-medium" htmlFor="five-post-platform">Csatorna</label>
+                <select
+                  id="five-post-platform"
+                  className="mt-2 min-h-11 w-full rounded-md border bg-card px-3 sm:w-auto"
+                  value={seriesPlatform}
+                  disabled={blocked}
+                  onChange={(event) => setSeriesPlatform(event.target.value as MainChannel)}
+                >
+                  <option value="facebook">Facebook</option>
+                  <option value="instagram">Instagram</option>
+                </select>
+                <Button
+                  className="mt-3 min-h-11 w-full sm:w-auto"
+                  disabled={blocked || seriesTopic.trim().length < 5}
+                  onClick={() => void makeFivePostSeries()}
+                >
+                  {busy === "series" ? "Készül az öt poszt…" : "Készítsd el az öt posztot"}
+                </Button>
+                {seriesPosts.length > 0 && (
+                  <ol className="mt-4 grid gap-2" aria-label="Az elkészült öt poszt">
+                    {seriesPosts.map((item, index) => (
+                      <li key={item.id}>
+                        <Link className="flex min-h-11 items-center gap-2 underline" to="/app/posts/$id" params={{ id: item.id }}>
+                          <span aria-hidden="true">{index + 1}.</span>
+                          <span>{item.role}: {item.title}</span>
+                          <span className="sr-only">— szerkesztés</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </details>
+            </>
           )}
         </Card>
       )}
       {post && variant && (
         <Card className="space-y-4 p-5 md:p-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h1 className="text-2xl font-semibold">A posztod elkészült</h1>
+            <h1 className="text-2xl font-semibold">{offlineDraft ? "Az ötleted elmentve" : "A posztod elkészült"}</h1>
             <span className="text-sm text-muted-foreground" role="status">
-              {saveState || "Mentett poszt"}
+              {offlineDraft ? "Piszkozat · még nincs kész poszt" : saveState || "Mentett poszt"}
             </span>
           </div>
-          {mode === "simple" && (
+          {offlineDraft && (
+            <div role="status" className="rounded-xl border bg-secondary/30 p-4 text-sm leading-relaxed">
+              <strong>Az AI most nem válaszol.</strong> Ezért az ötletedet változtatás nélkül, piszkozatként mentettük el. Nem kész poszt; megírhatod kézzel, vagy később újra megpróbálhatod.
+            </div>
+          )}
+          {mode === "simple" && !offlineDraft && (
             <div
               className="inline-flex rounded-xl border p-1"
               role="group"
@@ -746,7 +861,7 @@ export function EasyPost({
                 })
               }
             >
-              Előző szöveg visszaállítása
+              Visszavonás
             </Button>
           )}
           {mode === "detailed" && post.variants.length > 1 && (
@@ -869,44 +984,62 @@ export function EasyPost({
             </div>
           )}
           <ContentReviewNotice
-            warnings={variant.verificationWarnings}
+            warnings={variant.verificationWarnings?.filter((warning) => warning !== AI_UNAVAILABLE_DRAFT_MARKER)}
             texts={[editing ? text : fullText]}
           />
-          <div className="grid gap-2 sm:grid-cols-3">
-            <Button className="min-h-11" disabled={blocked || missing.length > 0} onClick={() => void copy(true)}>
-              Másolás és {labels[variant.platform]} megnyitása
-            </Button>
-            <Button
-              className="min-h-11"
-              variant="outline"
-              disabled={blocked || editing || published}
-              onClick={() => {
-                setText(fullText);
-                setEditing(true);
-              }}
-            >
-              Szerkesztés
-            </Button>
-            <Button
-              className="min-h-11"
-              variant="outline"
-              disabled={blocked || published}
-              onClick={() =>
-                void run("rewrite", async () => {
-                  if (editing) await persist(text);
-                  const result = await rewrite({
-                    data: { postId: post.post.id, variantId: variant.id, style: "alternative" },
-                  });
-                  setPost(result);
-                  setEditing(false);
-                  await router.invalidate();
-                })
-              }
-            >
-              Másik változat
-            </Button>
-          </div>
-          {mode === "detailed" && directChannel && directChannelReady && !published && (
+          {offlineDraft ? (
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Button
+                className="min-h-11"
+                disabled={blocked || editing}
+                onClick={() => {
+                  setText(fullText);
+                  setEditing(true);
+                }}
+              >
+                Megírom kézzel
+              </Button>
+              <Button className="min-h-11" variant="outline" disabled={blocked || editing} onClick={() => void retryOfflineDraftWithAi()}>
+                Újrapróbálom az AI-val
+              </Button>
+            </div>
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-3">
+              <Button className="min-h-11" disabled={blocked || missing.length > 0} onClick={() => void copy(true)}>
+                Másolás és {labels[variant.platform]} megnyitása
+              </Button>
+              <Button
+                className="min-h-11"
+                variant="outline"
+                disabled={blocked || editing || published}
+                onClick={() => {
+                  setText(fullText);
+                  setEditing(true);
+                }}
+              >
+                Szerkesztés
+              </Button>
+              <Button
+                className="min-h-11"
+                variant="outline"
+                disabled={blocked || published}
+                onClick={() =>
+                  void run("rewrite", async () => {
+                    if (editing) await persist(text);
+                    const result = await rewrite({
+                      data: { postId: post.post.id, variantId: variant.id, style: "alternative" },
+                    });
+                    acceptRewrite(result, variant.id);
+                    setEditing(false);
+                    await router.invalidate();
+                  })
+                }
+              >
+                Másik változat
+              </Button>
+            </div>
+          )}
+          {!offlineDraft && mode === "detailed" && directChannel && directChannelReady && !published && (
             <div className="space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-4">
               <p className="font-medium">Közvetlen közzététel</p>
               {publicationLoading ? (
@@ -953,7 +1086,7 @@ export function EasyPost({
               )}
             </div>
           )}
-          {!editing && !published && mode === "simple" && (
+          {!offlineDraft && !editing && !published && mode === "simple" && (
             <div className="space-y-3 rounded-xl border p-3">
               <p className="text-sm font-medium">Finomíts rajta</p>
               <div className="flex flex-wrap gap-2">
@@ -963,7 +1096,10 @@ export function EasyPost({
                   <Button key={style} variant="outline" disabled={blocked} onClick={() => void run("rewrite", async () => {
                     const saved = editing && text !== fullText ? await persist(text) : post;
                     if (!saved) throw new Error("A mentett poszt nem található.");
-                    setPost(await rewrite({ data: { postId: saved.post.id, variantId: variant.id, style } }));
+                    acceptRewrite(
+                      await rewrite({ data: { postId: saved.post.id, variantId: variant.id, style } }),
+                      variant.id,
+                    );
                     setEditing(false);
                     await router.invalidate();
                   })}>
@@ -991,7 +1127,7 @@ export function EasyPost({
               )}
             </div>
           )}
-          {mode === "detailed" && !editing && !published && (
+          {!offlineDraft && mode === "detailed" && !editing && !published && (
             <div className="space-y-3 rounded-xl border p-3">
               <Button variant="outline" disabled={blocked} onClick={() => void makeThreeSimilar()}>Még 3 hasonló</Button>
               {similarPosts.length > 0 && (
@@ -1001,7 +1137,7 @@ export function EasyPost({
               )}
             </div>
           )}
-          {mode === "detailed" && <div className="flex flex-wrap gap-2">
+          {!offlineDraft && mode === "detailed" && <div className="flex flex-wrap gap-2">
             {(
               [
                 ["shorter", "Rövidebb"],
@@ -1015,10 +1151,11 @@ export function EasyPost({
                 onClick={() =>
                   void run("rewrite", async () => {
                     if (editing) await persist(text);
-                    setPost(
+                    acceptRewrite(
                       await rewrite({
                         data: { postId: post.post.id, variantId: variant.id, style },
                       }),
+                      variant.id,
                     );
                     setEditing(false);
                     await router.invalidate();
@@ -1043,7 +1180,7 @@ export function EasyPost({
               {published ? "Közzétéve · kézzel jelölve" : "Közzétettem"}
             </Button>
           </div>}
-          {mode === "simple" && <>
+          {!offlineDraft && mode === "simple" && <>
             <p className="text-sm text-muted-foreground">
               Másold ki, és tedd közzé {variant.platform === "instagram" ? "az Instagramon" : "a Facebookon"}.
             </p>
@@ -1067,7 +1204,7 @@ export function EasyPost({
               {published ? "Már kitettem a posztot " + manualPublishLabel : "Kitettem a posztot " + manualPublishLabel}
             </label>
           </>}
-          {mode === "detailed" && shareAvailable && (
+          {!offlineDraft && mode === "detailed" && shareAvailable && (
             <Button
               variant="outline"
               disabled={blocked}

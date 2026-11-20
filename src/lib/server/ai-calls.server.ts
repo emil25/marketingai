@@ -192,7 +192,7 @@ export async function finishAiCall(
   id: string,
   result: {
     status: "success" | "error";
-    provider?: "openrouter" | "gemini";
+    provider?: "openrouter" | "gemini" | "groq";
     latencyMs?: number;
     httpStatus?: number;
     errorCode?: string;
