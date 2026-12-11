@@ -1,9 +1,10 @@
 /** Hungarian UI resources for Romania / Transylvania. Keep visible UI copy here. */
 export const huRO = {
   "landing.badge": "Erdélyi kisvállalkozóknak, akiknek nincs marketingesük",
-  "landing.title": "Egy mondatból kész poszt. Percek alatt.",
+  "landing.title": "Legyen mit",
+  "landing.titleAccent": "posztolnod.",
   "landing.description":
-    "Leírod, mit szeretnél megosztani. A poszt a te hangodon készül el. Te jóváhagyod, és kiteszed.",
+    "Írj egy mondatot a vállalkozásodról. Készíts belőle posztot Facebookra vagy Instagramra, és tervezd meg előre a hetedet.",
   "landing.examples": "Pékség · Cukrászda · Panzió · Fodrászat · Autószerelő · Fogászat",
   "landing.metaTagline": "Egy mondatból kész poszt. Percek alatt.",
   "landing.metaDescription":
@@ -125,19 +126,19 @@ export const huRO = {
   "landing.steps.share.title": "Kimásolod és kiteszed",
   "landing.steps.share.text": "A szöveget átmásolod a közösségi oldaladra. Mindig te döntesz.",
   "landing.preview.sectionEyebrow": "Nézd meg, mit kapsz",
-  "landing.preview.sectionTitle1": "A kész posztot látod.",
-  "landing.preview.sectionTitle2": "Nem egy újabb űrlapot.",
+  "landing.preview.sectionTitle1": "A poszttól a heti tervig",
+  "landing.preview.sectionTitle2": "",
   "landing.preview.simpleStart1":
-    "Hamarosan érkezik az új, még átláthatóbb munkafelületünk – íme egy kis ízelítő:",
-  "landing.preview.badge": "Fejlesztés alatt álló új nézet",
+    "Nézd meg, hogyan készül és hol marad meg a posztod.",
+  "landing.preview.badge": "Képernyőképek egy korábbi felületről",
   "landing.preview.tabsAria": "Termékelőnézet",
   "landing.features.eyebrow": "Négy dolog, ami megkönnyíti a heted",
-  "landing.features.title1": "Kevesebb gondolkodás.",
-  "landing.features.title2": "Több kész poszt.",
+  "landing.features.title1": "A napi posztoláshoz",
+  "landing.features.title2": "és a heti tervezéshez",
   "landing.feature.one.title": "Egy mondatból kész poszt",
   "landing.feature.one.text":
     "Nem kell külön választgatnod: a vállalkozásod mentett adataiból indulunk.",
-  "landing.feature.two.title": "A te hangodon, nem robotként",
+  "landing.feature.two.title": "A vállalkozásod hangján",
   "landing.feature.two.text":
     "A termékeid, a közönséged és a megadott hangnem adja a kiindulást. A szöveget te ellenőrzöd.",
   "landing.feature.three.title": "A hiányzó adatot jelzi",

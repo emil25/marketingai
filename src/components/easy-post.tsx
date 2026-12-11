@@ -63,12 +63,14 @@ export function EasyPost({
   initialIdea = "",
   initialPlatform,
   showWelcome = false,
+  embeddedHome = false,
 }: {
   workspace: WorkspaceSnapshot;
   initial?: PostSnapshot | null;
   initialIdea?: string;
   initialPlatform?: PostPlatform;
   showWelcome?: boolean;
+  embeddedHome?: boolean;
 }) {
   const { mode, change, pending: modePending } = useUiMode();
   const router = useRouter();
@@ -609,7 +611,9 @@ export function EasyPost({
     <div className="mx-auto max-w-4xl space-y-5">
       {!post && (
         <Card className="mp-workbench p-5 md:p-8">
-          <h1 className="text-2xl font-semibold md:text-3xl">Mit szeretnél ma posztolni?</h1>
+          {embeddedHome
+            ? <h2 className="text-2xl font-semibold md:text-3xl">Mit szeretnél ma posztolni?</h2>
+            : <h1 className="text-2xl font-semibold md:text-3xl">Mit szeretnél ma posztolni?</h1>}
           {showWelcome && (
             <p className="mt-2 rounded-xl bg-secondary/40 p-3 text-sm" role="status">
               Üdvözlünk, {brand.name}! Válassz egy ötletet, vagy írd le a sajátodat.
@@ -769,7 +773,7 @@ export function EasyPost({
                 {similarTextPosts.length > 0 && <ul className="mt-3 grid gap-2">{similarTextPosts.map((item) => <li key={item.post.id}><Link className="inline-flex min-h-11 items-center underline" to="/app/posts/$id" params={{ id: item.post.id }}>{item.post.title}</Link></li>)}</ul>}
               </details>
               <details className="mt-3 rounded-xl border p-4">
-                <summary className="min-h-11 cursor-pointer font-medium">Ötposztos sorozat</summary>
+                <summary id="studio-series" className="min-h-11 cursor-pointer scroll-mt-24 font-medium">Ötposztos sorozat</summary>
                 <p className="mt-2 text-sm text-muted-foreground">Egy témából öt külön poszt készül: figyelemfelkeltő, tanító, értékbemutató, gyakori kérdésre válaszoló és felhívással záró. Mindegyikhez külön, szerkeszthető grafikai vázlatot kapsz, a vállalkozásod színeivel és betűivel.</p>
                 <label className="mt-3 block font-medium" htmlFor="five-post-topic">Téma vagy ajánlat</label>
                 <Textarea

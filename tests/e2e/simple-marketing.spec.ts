@@ -28,10 +28,9 @@ test("landing: industry and language demo, image lightbox, FAQ and responsive la
   for (const width of [360, 390, 768, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     await go(page, "/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      /Egy mondatból.*kész poszt.*Percek alatt/,
-    );
-    await expect(page.locator("main > section")).toHaveCount(6);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Legyen mit posztolnod.");
+    await expect(page.locator("#features")).toBeVisible();
+    await expect(page.locator(".studio-demo-art")).toBeVisible();
     await expect(page.locator(".mp-benefits article")).toHaveCount(4);
     await expect(page.locator(".mp-example-post")).toContainText("Példa Pékség");
     await expect(page.locator(".mp-example-post")).not.toContainText("TESZT");

@@ -20,6 +20,7 @@ import { LANDING_DEMOS, LANDING_SOCIAL_POSTS } from "@/lib/landing-example";
 import { brandForLanguage, translate } from "@/i18n";
 import "@/landing.css";
 import "@/product-refresh.css";
+import "@/studio-redesign.css";
 
 const PREVIEWS = [
   {
@@ -70,7 +71,7 @@ export function LandingPage({
   ] as const;
   return (
     <div
-      className="theme-marketingpilot-v2 public-site mp-landing mp-refresh"
+      className="theme-marketingpilot-v2 public-site mp-landing mp-refresh studio-public"
       data-landing-ready={interactiveReady}
     >
       <a className="mp-skip" href="#main">
@@ -133,6 +134,7 @@ export function LandingPage({
           </p>
         )}
         <div className="mp-hero-stage"><Hero interactiveReady={interactiveReady} /></div>
+        <Features />
         <SocialPostCarousel />
         <HowItWorks />
         <ProductPreview interactiveReady={interactiveReady} />
@@ -142,7 +144,6 @@ export function LandingPage({
         >
           {translate("landing.examples")}
         </p>
-        <Features />
         <Beta />
         <About contactAvailable={contactAvailable} />
         <FAQ />
@@ -264,6 +265,7 @@ function Hero({ interactiveReady }: { interactiveReady: boolean }) {
   const [demoLanguage, setDemoLanguage] = useState<"hu" | "ro">("hu");
   const [demoChannel, setDemoChannel] = useState<"facebook" | "instagram">("facebook");
   const demo = LANDING_DEMOS[activeDemoIndex];
+  const art = LANDING_SOCIAL_POSTS[activeDemoIndex];
 
   function onProfessionKeyDown(index: number, event: ReactKeyboardEvent<HTMLButtonElement>) {
     const key = event.key;
@@ -285,7 +287,7 @@ function Hero({ interactiveReady }: { interactiveReady: boolean }) {
         <p className="mp-pill">
           <span /> {translate("landing.badge")}
         </p>
-        <h1>{translate("landing.title")}</h1>
+        <h1>{translate("landing.title")} <em>{translate("landing.titleAccent")}</em></h1>
         <p className="mp-hero-description">{translate("landing.description")}</p>
         <div className="mp-hero-actions">
           <Link to="/signup" className="mp-button">
@@ -304,11 +306,6 @@ function Hero({ interactiveReady }: { interactiveReady: boolean }) {
         <div className="mp-visual-heading">
           <span>
             <Sparkles size={17} /> {translate("landing.hero.previewTitle")}
-          </span>
-          <span className="mp-window-dots" aria-hidden="true">
-            <i />
-            <i />
-            <i />
           </span>
         </div>
         <div className="mp-demo-switches">
@@ -396,6 +393,11 @@ function Hero({ interactiveReady }: { interactiveReady: boolean }) {
               </p>
             </div>
           </div>
+          <div className={`studio-demo-art studio-demo-art--${art.art}`} aria-hidden="true">
+            <span>{demo.emoji}</span>
+            <strong>{art.artTitle}</strong>
+            <small>{art.artSubtitle}</small>
+          </div>
         </article>
         <div className="mp-visual-foot">
           <span>
@@ -426,8 +428,6 @@ function ProductPreview({ interactiveReady }: { interactiveReady: boolean }) {
           <p className="mp-eyebrow">{translate("landing.preview.sectionEyebrow")}</p>
           <h2>
             {translate("landing.preview.sectionTitle1")}
-            <br />
-            {translate("landing.preview.sectionTitle2")}
           </h2>
         </div>
         <p>{translate("landing.preview.simpleStart1")}</p>
@@ -633,8 +633,8 @@ function Features() {
               title: translate("landing.feature.four.title"),
               text: translate("landing.feature.four.text"),
             },
-          ].map(({ icon: Icon, title, text }) => (
-            <article key={title} className="mp-feature">
+          ].map(({ icon: Icon, title, text }, index) => (
+            <article key={title} className={`mp-feature studio-feature studio-feature--${index + 1}`}>
               <Icon size={26} />
               <h3>{title}</h3>
               <p>{text}</p>

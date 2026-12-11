@@ -103,7 +103,7 @@ function ModeShell() {
         : [];
   return (
     <div
-      className="theme-marketingpilot-v2 marketing-workspace mp-refresh min-h-screen bg-secondary/30"
+      className="theme-marketingpilot-v2 marketing-workspace mp-refresh studio-workspace min-h-screen bg-secondary/30"
       data-ui-mode={mode}
     >
       <div className="reference-app-shell">

@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import "@/workspace.css";
 import "@/product-refresh.css";
+import "@/studio-redesign.css";
 import { ModeLayout } from "@/components/mode-layout";
 import { getUiPreferences } from "@/lib/ui-mode.functions";
 import { getPosts } from "@/lib/post.functions";
