@@ -77,6 +77,7 @@
 .studio-public .mp-benefits .studio-feature--3 { background: #f4f1ed; }
 .studio-public .mp-benefits .studio-feature--4 { background: #eaeefb; }
 .studio-public .mp-social-showcase { background: #f2edf7; }
+.studio-public .mp-social-kicker, .studio-public .mp-social-note { color: #563c73; }
 .studio-public .mp-social-card { border-radius: 18px; border-color: #e4dbe8; }
 .studio-public .mp-preview-frame { border-color: #dfd5e9; background: #f1ebf8; }
 .studio-public .mp-faq { border-top: 1px solid #e8e1eb; }
