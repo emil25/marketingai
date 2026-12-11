@@ -3,6 +3,7 @@ import { readFile, mkdir } from "node:fs/promises";
 import { createHmac } from "node:crypto";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
+import { LANDING_DEMOS } from "../../src/lib/landing-example";
 
 const directory = path.resolve("outputs/beta-e2e-data");
 const db = () => readFile(path.join(directory, "marketingpilot.json"), "utf8").then(JSON.parse);
@@ -41,22 +42,26 @@ test("landing: industry and language demo, image lightbox, FAQ and responsive la
       "aria-selected",
       "true",
     );
-    await expect(page.locator(".mp-demo-result")).toContainText("Kenyér vagy kakaós csiga?");
+    const channelPicker = page.getByRole("group", { name: "Válaszd ki, melyik közösségi oldal mintáját nézed" });
+    await expect(page.locator(".mp-demo-result")).toContainText(LANDING_DEMOS[0].copy.facebook.hu);
+    await channelPicker.getByRole("button", { name: "Instagram" }).click();
+    await expect(page.locator(".mp-demo-result")).toContainText(LANDING_DEMOS[0].copy.instagram.hu);
+    await channelPicker.getByRole("button", { name: "Facebook" }).click();
     await page
       .getByRole("group", { name: "A bemutató nyelve" })
       .getByRole("button", { name: "RO" })
       .click();
-    await expect(page.locator(".mp-demo-result")).toContainText("Pâine caldă sau melc cu cacao?");
+    await expect(page.locator(".mp-demo-result")).toContainText(LANDING_DEMOS[0].copy.facebook.ro);
     await page.getByRole("tab", { name: /Autószerviz/ }).click();
     await expect(page.locator(".mp-example-post")).toContainText("Példa Autószerviz");
-    await expect(page.locator(".mp-demo-result")).toContainText("De săptămâna viitoare");
+    await expect(page.locator(".mp-demo-result")).toContainText(LANDING_DEMOS[1].copy.facebook.ro);
     await page
       .getByRole("group", { name: "A bemutató nyelve" })
       .getByRole("button", { name: "HU" })
       .click();
-    await expect(page.locator(".mp-demo-result")).toContainText("Itt a hűvös reggelek ideje!");
+    await expect(page.locator(".mp-demo-result")).toContainText(LANDING_DEMOS[1].copy.facebook.hu);
     await page.getByRole("tab", { name: /Szépségszalon/ }).click();
-    await expect(page.locator(".mp-demo-result")).toContainText("Last minute szabad időpont!");
+    await expect(page.locator(".mp-demo-result")).toContainText(LANDING_DEMOS[2].copy.facebook.hu);
     await page.getByRole("tab", { name: /Pékség/ }).click();
     await expect(page.locator(".mp-example-post")).toContainText("Példa Pékség");
     await expect(page.locator("main")).not.toContainText("hétfő reggel");
