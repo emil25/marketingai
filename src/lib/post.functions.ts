@@ -733,6 +733,24 @@ const seriesRoleLabels: Record<(typeof fivePostRoles)[number], string> = {
   "cselekvésre ösztönzés": "Következő lépés",
 };
 
+export const getLatestFivePostSeries = createServerFn({ method: "GET" }).handler(async () => {
+  const { workspace, activeBrand } = await requireBrandContext();
+  if (!activeBrand) return [];
+  const db = await readData();
+  const job = [...db.aiJobs].reverse().find(
+    (item) => item.workspaceId === workspace.id && item.brandId === activeBrand.id &&
+      item.status === "completed" && item.input.kind === "five_post_series" &&
+      Array.isArray(item.input.postIds),
+  );
+  const ids = job?.input.postIds;
+  if (!Array.isArray(ids)) return [];
+  return ids.slice(0, 5).flatMap((id, index) => {
+    const post = db.posts.find((item) => item.id === id &&
+      item.workspaceId === workspace.id && item.brandId === activeBrand.id);
+    return post ? [{ id: post.id, role: seriesRoleLabels[fivePostRoles[index]], title: post.title }] : [];
+  });
+});
+
 /** Creates all five posts only after the complete, checked series is ready. */
 export const generateFivePostSeriesDrafts = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => FivePostSeriesInputSchema.parse(data))
@@ -825,6 +843,9 @@ export const generateFivePostSeriesDrafts = createServerFn({ method: "POST" })
           completeAiJob(db, creativeJob.id);
           return { id: post.id, title, role: seriesRoleLabels[role] };
         });
+        const savedJob = db.aiJobs.find((item) => item.id === job.id);
+        if (!savedJob) throw new Error("A sorozat mentése nem sikerült.");
+        savedJob.input.postIds = created.map((item) => item.id);
         completeAiJob(db, job.id);
         return created;
       });

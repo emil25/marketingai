@@ -54,7 +54,41 @@ export const Route = createFileRoute("/app/")({
 function EasyHome() {
   const data = Route.useLoaderData();
   const brand = data.workspace.activeBrand;
-  return <EasyPost key={brand?.id ?? 'new-brand'} workspace={data.workspace} />;
+  const recent = activeBrandRecords(data.posts, data.workspace.workspace.id, brand?.id)
+    .filter((post) => post.variants.some((variant) => variant.content.trim()))
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+    .slice(0, 3);
+  return (
+    <div className="mp-home">
+      {brand && (
+        <div className="mp-home-heading">
+          <div className="mp-home-identity">
+            <span className="mp-home-mark" aria-hidden="true">{brand.name.slice(0, 1)}</span>
+            <div>
+              <span>A vállalkozásod</span>
+              <Link to="/app/brand">{brand.name}</Link>
+            </div>
+          </div>
+          <Link className="mp-home-plan" to="/app/weekly"><CalendarDays size={18} /> Heti terv <ArrowRight size={16} /></Link>
+        </div>
+      )}
+      <EasyPost key={brand?.id ?? "new-brand"} workspace={data.workspace} />
+      {recent.length > 0 && (
+        <section className="mp-home-recent" aria-labelledby="recent-posts">
+          <header><h2 id="recent-posts">Legutóbbi posztok</h2><Link to="/app/posts">Összes poszt <ArrowRight size={16} /></Link></header>
+          <div className="mp-home-recent-grid">
+            {recent.map((post) => (
+              <Link to="/app/posts/$id" params={{ id: post.id }} key={post.id}>
+                <span>{STATUS_LABELS[post.status] ?? "Mentett poszt"}</span>
+                <strong>{post.title}</strong>
+                <p>{post.variants.find((variant) => variant.content.trim())?.content}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
 }
 
 const STATUS_LABELS: Record<string, string> = {

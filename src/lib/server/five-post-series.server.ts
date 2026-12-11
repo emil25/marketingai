@@ -170,7 +170,7 @@ export async function generateFivePostSeries(
       return {
         ...post,
         ellenorizendo: [...new Set([
-          ...post.ellenorizendo,
+          ...(post.ellenorizendo ?? []),
           ...warnings,
           ...contentPlaceholders(reviewText, post.cta, ...post.hashtags),
         ])],

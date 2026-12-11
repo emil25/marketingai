@@ -19,6 +19,7 @@ import { PublicInfoLinks } from "@/components/public-info-page";
 import { LANDING_DEMOS, LANDING_SOCIAL_POSTS } from "@/lib/landing-example";
 import { brandForLanguage, translate } from "@/i18n";
 import "@/landing.css";
+import "@/product-refresh.css";
 
 const PREVIEWS = [
   {
@@ -69,7 +70,7 @@ export function LandingPage({
   ] as const;
   return (
     <div
-      className="theme-marketingpilot-v2 public-site mp-landing"
+      className="theme-marketingpilot-v2 public-site mp-landing mp-refresh"
       data-landing-ready={interactiveReady}
     >
       <a className="mp-skip" href="#main">
@@ -131,9 +132,9 @@ export function LandingPage({
             {translate("landing.beta.invite")}
           </p>
         )}
-        <Hero interactiveReady={interactiveReady} />
-        <HowItWorks />
+        <div className="mp-hero-stage"><Hero interactiveReady={interactiveReady} /></div>
         <SocialPostCarousel />
+        <HowItWorks />
         <ProductPreview interactiveReady={interactiveReady} />
         <p
           className="mp-container pb-5 text-center text-sm text-muted-foreground"
@@ -286,18 +287,11 @@ function Hero({ interactiveReady }: { interactiveReady: boolean }) {
         </p>
         <h1>{translate("landing.title")}</h1>
         <p className="mp-hero-description">{translate("landing.description")}</p>
-        <div className="mp-visual-request mp-hero-brief">
-          <WandSparkles size={20} />
-          <div>
-            <small>{translate("landing.hero.ideaLabel")}</small>
-            <p>„{demo.idea}”</p>
-          </div>
-        </div>
         <div className="mp-hero-actions">
           <Link to="/signup" className="mp-button">
             {translate("landing.hero.tryFree")} <ArrowRight size={18} />
           </Link>
-          <a href="#preview" className="mp-text-link">
+          <a href="#mp-preview-demo" className="mp-text-link">
             {translate("landing.hero.how")} <ArrowDown size={17} />
           </a>
         </div>
@@ -306,7 +300,7 @@ function Hero({ interactiveReady }: { interactiveReady: boolean }) {
           {translate("landing.hero.noConnection")}
         </p>
       </div>
-      <div className="mp-hero-visual">
+      <div className="mp-hero-visual" id="mp-preview-demo">
         <div className="mp-visual-heading">
           <span>
             <Sparkles size={17} /> {translate("landing.hero.previewTitle")}

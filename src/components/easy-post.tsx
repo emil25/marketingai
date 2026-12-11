@@ -10,6 +10,7 @@ import { useUiMode } from "./ui-mode";
 import {
   generatePostVariants,
   generateFivePostSeriesDrafts,
+  getLatestFivePostSeries,
   updatePost,
   rewritePostVariant,
   switchPostChannel,
@@ -39,6 +40,7 @@ import { ContentReviewNotice } from "./content-review-notice";
 import { appendQuestionClosing, replaceOpeningLine } from "@/lib/post-quick-actions";
 import { saveBrandOfferDetails } from "@/lib/workspace.functions";
 import { AI_UNAVAILABLE_DRAFT_MARKER } from "@/lib/offline-post-draft";
+import { FivePostPreview } from "./five-post-preview";
 const labels: Record<PostPlatform, string> = {
   facebook: "Facebook",
   instagram: "Instagram",
@@ -86,6 +88,7 @@ export function EasyPost({
   const [seriesTopic, setSeriesTopic] = useState("");
   const [seriesPlatform, setSeriesPlatform] = useState<MainChannel>(() => mainChannel(brand?.profile));
   const [seriesPosts, setSeriesPosts] = useState<Array<{ id: string; title: string; role: string }>>([]);
+  const seriesResult = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
@@ -165,6 +168,17 @@ export function EasyPost({
   const [placeholderValues, setPlaceholderValues] = useState<Record<string, string>>({});
   const generation = useServerFn(generatePostVariants);
   const generateSeries = useServerFn(generateFivePostSeriesDrafts);
+  const loadSeries = useServerFn(getLatestFivePostSeries);
+  useEffect(() => {
+    if (initial || mode !== "detailed" || !brand?.id) return;
+    let active = true;
+    void loadSeries().then((items) => {
+      if (active) setSeriesPosts((current) => current.length ? current : items);
+    }).catch(() => {
+      // The creator remains usable if an earlier series cannot be loaded.
+    });
+    return () => { active = false; };
+  }, [initial, mode, brand?.id, loadSeries]);
   const save = useServerFn(updatePost);
   const rewrite = useServerFn(rewritePostVariant);
   const switchChannel = useServerFn(switchPostChannel);
@@ -527,10 +541,10 @@ export function EasyPost({
   }
   async function makeFivePostSeries() {
     await run("series", async () => {
-      setSeriesPosts([]);
       const result = await generateSeries({ data: { topic: seriesTopic, platform: seriesPlatform } });
       if (result.posts.length !== 5) throw new Error("Nem készült el mind az öt poszt. Próbáld újra.");
       setSeriesPosts(result.posts);
+      requestAnimationFrame(() => seriesResult.current?.focus());
       await router.invalidate();
       toast.success("Az öt poszt és a szerkeszthető grafikavázlatok elkészültek.");
     });
@@ -594,7 +608,7 @@ export function EasyPost({
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       {!post && (
-        <Card className="p-5 md:p-8">
+        <Card className="mp-workbench p-5 md:p-8">
           <h1 className="text-2xl font-semibold md:text-3xl">Mit szeretnél ma posztolni?</h1>
           {showWelcome && (
             <p className="mt-2 rounded-xl bg-secondary/40 p-3 text-sm" role="status">
@@ -786,23 +800,15 @@ export function EasyPost({
                 >
                   {busy === "series" ? "Készül az öt poszt…" : "Készítsd el az öt posztot"}
                 </Button>
-                {seriesPosts.length > 0 && (
-                  <ol className="mt-4 grid gap-2" aria-label="Az elkészült öt poszt">
-                    {seriesPosts.map((item, index) => (
-                      <li key={item.id}>
-                        <Link className="flex min-h-11 items-center gap-2 underline" to="/app/posts/$id" params={{ id: item.id }}>
-                          <span aria-hidden="true">{index + 1}.</span>
-                          <span>{item.role}: {item.title}</span>
-                          <span className="sr-only">— szerkesztés</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ol>
-                )}
               </details>
             </>
           )}
         </Card>
+      )}
+      {!post && mode === "detailed" && (
+        <div ref={seriesResult} tabIndex={-1} hidden={!seriesPosts.length}>
+          <FivePostPreview key={seriesPosts[0]?.id} posts={seriesPosts} brand={{ ...brand.profile, name: brand.name }} />
+        </div>
       )}
       {post && variant && (
         <Card className="space-y-4 p-5 md:p-8">

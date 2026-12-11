@@ -102,22 +102,29 @@ function saveCaption(db: AppData, post: PostRecord, draft: CreativeDraft, userId
 }
 
 export const savePostCreative = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => DraftInput.parse(data))
+  .inputValidator((data: unknown) => DraftInput.extend({
+    graphicsOnly: z.boolean().optional(),
+    expectedPostUpdatedAt: z.string().datetime().optional(),
+  }).parse(data))
   .handler(async ({ data }) => {
     const context = await requireAuthContext();
-    await transact((db) => {
+    const updatedAt = await transact((db) => {
       const { post } = ownedCreativeContext(db, context, data.postId, data.draft, true);
-      saveCaption(db, post, data.draft, context.user.id);
+      if (data.expectedPostUpdatedAt && post.updatedAt !== data.expectedPostUpdatedAt)
+        throw new Error("A poszt közben megváltozott. Töltsd be újra, mielőtt mented.");
+      if (data.graphicsOnly) post.updatedAt = nowIso();
+      else saveCaption(db, post, data.draft, context.user.id);
       const job = createAiJob(db, {
         workspaceId: post.workspaceId,
         brandId: post.brandId,
         type: "content",
-        input: { kind: "creative_draft", ...data },
+        input: { kind: "creative_draft", postId: data.postId, draft: data.draft },
       });
       startAiJob(db, job.id);
       completeAiJob(db, job.id);
+      return post.updatedAt;
     });
-    return { draft: data.draft };
+    return { draft: data.draft, updatedAt };
   });
 
 export const generatePostCreative = createServerFn({ method: "POST" })
