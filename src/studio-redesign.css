@@ -43,7 +43,7 @@
   background: #2f2248;
   box-shadow: 0 24px 70px #1007196b;
 }
-.studio-public .mp-example-post { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); gap: 12px; }
+.studio-public .mp-example-post { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); gap: 12px; color: var(--mp-ink); }
 .studio-public .mp-example-post header { grid-column: 1 / -1; }
 .studio-public .mp-demo-copy { min-width: 0; grid-column: 1; grid-row: 2; }
 .studio-public .mp-demo-result { background: #f1eafa; }
@@ -64,7 +64,7 @@
 .studio-demo-art--beauty { background: radial-gradient(ellipse at top right, #b5788f, transparent 66%), #65445f; }
 .studio-demo-art span { font-size: clamp(1.7rem, 3.8vw, 3.3rem); justify-self: end; line-height: 1; }
 .studio-demo-art strong { font-size: clamp(.94rem, 1.8vw, 1.68rem); line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
-.studio-demo-art small { font-size: .75rem; }
+.studio-public .studio-demo-art small { font-size: .75rem; color: #fff7ed; }
 .studio-public .mp-feature-section { background: #fcfaf8; }
 .studio-public .mp-benefits { grid-template-columns: 1.2fr 1fr; gap: 14px; }
 .studio-public .mp-benefits .studio-feature {
