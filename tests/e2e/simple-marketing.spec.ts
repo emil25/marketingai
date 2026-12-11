@@ -19,7 +19,7 @@ async function selectMode(page: Page, mode: "Egyszerű" | "Részletes") {
   await choice.click();
   await expect(choice).toHaveAttribute("aria-pressed", "true");
 }
-test("landing: industry and language demo, image lightbox, FAQ and responsive layout", async ({
+test("landing: industry and channel demo, image lightbox, FAQ and responsive layout", async ({
   page,
 }, info) => {
   test.setTimeout(240000);
@@ -31,7 +31,8 @@ test("landing: industry and language demo, image lightbox, FAQ and responsive la
     await go(page, "/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Legyen mit posztolnod.");
     await expect(page.locator("#features")).toBeVisible();
-    await expect(page.locator(".studio-demo-art")).toBeVisible();
+    await expect(page.locator(".studio-demo-photo")).toBeVisible();
+    await expect(page.getByRole("group", { name: "A bemutató nyelve" })).toHaveCount(0);
     await expect(page.locator(".mp-benefits article")).toHaveCount(4);
     await expect(page.locator(".mp-example-post")).toContainText("Példa Pékség");
     await expect(page.locator(".mp-example-post")).not.toContainText("TESZT");
@@ -47,18 +48,8 @@ test("landing: industry and language demo, image lightbox, FAQ and responsive la
     await channelPicker.getByRole("button", { name: "Instagram" }).click();
     await expect(page.locator(".mp-demo-result")).toContainText(LANDING_DEMOS[0].copy.instagram.hu);
     await channelPicker.getByRole("button", { name: "Facebook" }).click();
-    await page
-      .getByRole("group", { name: "A bemutató nyelve" })
-      .getByRole("button", { name: "RO" })
-      .click();
-    await expect(page.locator(".mp-demo-result")).toContainText(LANDING_DEMOS[0].copy.facebook.ro);
     await page.getByRole("tab", { name: /Autószerviz/ }).click();
     await expect(page.locator(".mp-example-post")).toContainText("Példa Autószerviz");
-    await expect(page.locator(".mp-demo-result")).toContainText(LANDING_DEMOS[1].copy.facebook.ro);
-    await page
-      .getByRole("group", { name: "A bemutató nyelve" })
-      .getByRole("button", { name: "HU" })
-      .click();
     await expect(page.locator(".mp-demo-result")).toContainText(LANDING_DEMOS[1].copy.facebook.hu);
     await page.getByRole("tab", { name: /Szépségszalon/ }).click();
     await expect(page.locator(".mp-demo-result")).toContainText(LANDING_DEMOS[2].copy.facebook.hu);

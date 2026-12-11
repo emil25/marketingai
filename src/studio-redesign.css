@@ -47,24 +47,32 @@
 .studio-public .mp-example-post header { grid-column: 1 / -1; }
 .studio-public .mp-demo-copy { min-width: 0; grid-column: 1; grid-row: 2; }
 .studio-public .mp-demo-result { background: #f1eafa; }
-.studio-demo-art {
-  display: grid;
-  align-content: end;
-  align-self: stretch;
-  min-width: 0;
-  min-height: 185px;
-  gap: 8px;
-  overflow: hidden;
-  padding: clamp(10px, 2vw, 22px);
-  border-radius: 12px;
-  background: radial-gradient(ellipse at top right, #f8c982, transparent 70%), #824034;
-  color: #fff7ed;
+.studio-public .mp-demo-switches { grid-template-columns: minmax(0, 1fr); }
+.studio-public .mp-demo-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.studio-public .mp-demo-tabs button,
+.studio-public .mp-demo-channel button {
+  min-height: 44px;
+  padding: 6px;
+  font-size: .75rem;
+  background: #413157;
+  border-color: #7d6695;
 }
-.studio-demo-art--auto { background: radial-gradient(ellipse at top right, #42728a, transparent 66%), #22394c; }
-.studio-demo-art--beauty { background: radial-gradient(ellipse at top right, #b5788f, transparent 66%), #65445f; }
-.studio-demo-art span { font-size: clamp(1.7rem, 3.8vw, 3.3rem); justify-self: end; line-height: 1; }
-.studio-demo-art strong { font-size: clamp(.94rem, 1.8vw, 1.68rem); line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
-.studio-public .studio-demo-art small { font-size: .75rem; color: #fff7ed; }
+.studio-public .mp-demo-tabs button[aria-selected="true"],
+.studio-public .mp-demo-channel button[aria-pressed="true"] { background: #fffaf4; border-color: #fffaf4; }
+.studio-public .mp-demo-channel { justify-content: flex-start; }
+.studio-public .mp-demo-channel button { padding-inline: 12px; }
+.studio-public .mp-demo-copy { margin-top: 0; }
+.studio-demo-photo, .studio-post-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #e9e1eb;
+}
+.studio-demo-photo { align-self: start; }
+.studio-public .mp-social-caption > strong { display: block; margin-bottom: 4px; color: var(--mp-ink); line-height: 1.25; }
 .studio-public .mp-feature-section { background: #fcfaf8; }
 .studio-public .mp-benefits { grid-template-columns: 1.2fr 1fr; gap: 14px; }
 .studio-public .mp-benefits .studio-feature {
@@ -152,6 +160,6 @@
 }
 @media (max-width: 490px) {
   .studio-public .mp-example-post, .studio-public .mp-benefits { grid-template-columns: minmax(0, 1fr); }
-  .studio-demo-art { min-height: 108px; }
-  .studio-demo-art strong { font-size: 1.35rem; }
+  .studio-public .mp-demo-copy { grid-row: 3; }
+  .studio-demo-photo { grid-row: 2; }
 }

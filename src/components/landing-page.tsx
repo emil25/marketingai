@@ -231,20 +231,10 @@ function SocialPostCarousel() {
                         )}
                       </span>
                     </div>
-                    <div className={`mp-social-art mp-social-art--${post.art}`}>
-                      <span className="mp-social-art-emoji" aria-hidden="true">
-                        {post.art === "bakery" && "🥐"}
-                        {post.art === "auto" && "🚗"}
-                        {post.art === "beauty" && "✂️"}
-                        {post.art === "guesthouse" && "⛰️"}
-                      </span>
-                      <div>
-                        <strong>{post.artTitle}</strong>
-                        <span>{post.artSubtitle}</span>
-                      </div>
-                      <span className="mp-social-art-tag">{translate("landing.social.sample")}</span>
-                    </div>
+                    <img className="studio-post-photo" src={`/images/studio/${post.art}.jpg`}
+                      alt="" width={840} height={560} loading="lazy" decoding="async" />
                     <div className="mp-social-caption">
+                      <strong>{post.artTitle}</strong>
                       <p>{post.caption}</p>
                       <span>{post.hashtags}</span>
                     </div>
@@ -262,7 +252,6 @@ function SocialPostCarousel() {
 
 function Hero({ interactiveReady }: { interactiveReady: boolean }) {
   const [activeDemoIndex, setActiveDemoIndex] = useState(0);
-  const [demoLanguage, setDemoLanguage] = useState<"hu" | "ro">("hu");
   const [demoChannel, setDemoChannel] = useState<"facebook" | "instagram">("facebook");
   const demo = LANDING_DEMOS[activeDemoIndex];
   const art = LANDING_SOCIAL_POSTS[activeDemoIndex];
@@ -327,25 +316,7 @@ function Hero({ interactiveReady }: { interactiveReady: boolean }) {
                 onClick={() => setActiveDemoIndex(index)}
                 onKeyDown={(event) => onProfessionKeyDown(index, event)}
               >
-                <span aria-hidden="true">{item.emoji}</span>
                 {translate(item.label)}
-              </button>
-            ))}
-          </div>
-          <div
-            className="mp-demo-language"
-            role="group"
-            aria-label={translate("landing.hero.languageAria")}
-          >
-            {(["hu", "ro"] as const).map((language) => (
-              <button
-                key={language}
-                type="button"
-                aria-pressed={demoLanguage === language}
-                disabled={!interactiveReady}
-                onClick={() => setDemoLanguage(language)}
-              >
-                {language === "hu" ? "HU" : "RO"}
               </button>
             ))}
           </div>
@@ -388,16 +359,13 @@ function Hero({ interactiveReady }: { interactiveReady: boolean }) {
             </div>
             <div className="mp-demo-result">
               <small>{translate("landing.hero.resultLabel")}</small>
-              <p key={`${demo.id}-${demoChannel}-${demoLanguage}`} lang={demoLanguage} aria-live="polite">
-                {demo.copy[demoChannel][demoLanguage]}
+              <p key={`${demo.id}-${demoChannel}`} aria-live="polite">
+                {demo.copy[demoChannel].hu}
               </p>
             </div>
           </div>
-          <div className={`studio-demo-art studio-demo-art--${art.art}`} aria-hidden="true">
-            <span>{demo.emoji}</span>
-            <strong>{art.artTitle}</strong>
-            <small>{art.artSubtitle}</small>
-          </div>
+          <img className="studio-demo-photo" src={`/images/studio/${art.art}.jpg`}
+            alt="" width={840} height={560} decoding="async" />
         </article>
         <div className="mp-visual-foot">
           <span>
