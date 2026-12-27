@@ -189,6 +189,7 @@ async function request(
 type ChatInput = {
   /** Owned brand chosen by the server business function, never a provider parameter. */
   brandId?: string;
+  photo?: string;
   messages: ChatMessage[];
   schemaName: string;
   schema: JsonSchema;
@@ -211,10 +212,12 @@ export function chatRequestBody(
         : provider === "groq"
           ? GROQ_TEXT_MODEL
           : OPENROUTER_TEXT_MODEL),
-    messages: input.messages,
+    messages: input.photo ? input.messages.map((message,index) => index === 0 ? {
+      role: "user", content: [{type:"text",text:message.content},{type:"image_url",image_url:{url:input.photo}}]
+    } : message) : input.messages,
     max_tokens: Math.max(1, Math.min(16_000, input.maxTokens ?? 16_000)),
     ...(provider === "openrouter" ? { usage: { include: true } } : {}),
-    response_format: {
+    response_format: input.photo ? { type: "json_object" } : {
       type: "json_schema",
       json_schema: { name: input.schemaName, strict: true, schema: input.schema },
     },

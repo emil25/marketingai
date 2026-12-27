@@ -1,3 +1,4 @@
+import { StudioPhoto } from "./studio-photo";
 import { useEffect, useRef, useState } from "react";
 import { Link, useRouter, useBlocker } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -78,6 +79,11 @@ export function EasyPost({
     ? workspace.brands.find((b) => b.id === initial.post.brandId)
     : workspace.activeBrand;
   const [post, setPost] = useState(initial);
+  const [editRequest,setEditRequest]=useState("");
+  const [lastRequest,setLastRequest]=useState<{id:string;request:string}>();
+  const [photoPending,setPhotoPending]=useState(false);
+  const [photoCanvas,setPhotoCanvas]=useState<HTMLCanvasElement|null>(null);
+  const uploadedPhoto=useRef<{src:string;id:string} | null>(null);
   const [idea, setIdea] = useState(initialIdea);
   const [offerAnswer, setOfferAnswer] = useState("");
   const [pastedText, setPastedText] = useState("");
@@ -342,11 +348,25 @@ export function EasyPost({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text, editing, busy, fullText, error]);
   async function create() {
-    if (!brand) return;
+    if (!brand || photoPending) return;
     await run("generate", async () => {
       const activeId = brand.id;
+      let photoId:string|undefined;
+      if(photoCanvas){
+        const src=photoCanvas.toDataURL("image/jpeg",.9);
+        if(uploadedPhoto.current?.src!==src){
+          const file=await new Promise<Blob>((resolve,reject)=>photoCanvas.toBlob(blob=>blob?resolve(blob):reject(new Error("A fotót nem sikerült előkészíteni.")),"image/jpeg",.9));
+          const form=new FormData();
+          form.append("file",file,"poszt.jpg");form.append("brandId",activeId);
+          const response=await fetch("/api/media",{method:"POST",body:form});
+          if(!response.ok) throw new Error("A fotó feltöltése nem sikerült. Próbáld újra vagy távolítsd el a képet.");
+          uploadedPhoto.current={src,id:(await response.json()).asset.id};
+        }
+        photoId=uploadedPhoto.current.id;
+      }
       const result = await generation({
         data: {
+          photoId,
           title: idea.trim().slice(0, 240),
           topic: idea,
           goal: "Érdeklődés és kapcsolattartás",
@@ -740,10 +760,11 @@ export function EasyPost({
                 </label>
               </details>
             )}
+            <StudioPhoto onPending={setPhotoPending} disabled={blocked} onChange={setPhotoCanvas} onIdea={value=>setIdea(old=>[old.trim(),value].filter(Boolean).join(" ").slice(0,4000))}/>
             <Button
               className="min-h-11 w-full sm:w-auto"
               disabled={
-                !!busy ||
+                photoPending || !!busy ||
                 !hydrated ||
                 workspace.user.emailVerified === false && workspace.user.canUseAi !== true ||
                 idea.trim().length < 2 ||
@@ -1115,6 +1136,22 @@ export function EasyPost({
                 </div>
               )}
             </div>
+          )}
+          {!offlineDraft && !editing && !published && (
+            <form className="space-y-3 rounded-2xl border bg-purple-50/60 p-4" onSubmit={event=>{
+              event.preventDefault();
+              if(blocked||editRequest.trim().length<2)return;
+              void run("rewrite",async()=>{
+                const result=await rewrite({data:{postId:post.post.id,variantId:variant.id,style:"custom",request:editRequest,expected:variant.updatedAt}});
+                acceptRewrite(result,variant.id);
+                setLastRequest({id:variant.id,request:editRequest});setEditRequest("");
+              });
+            }}>
+              <label className="font-semibold" htmlFor="studio-request">Mit változtassak a szövegen?</label>
+              {lastRequest?.id===variant.id&&<p role="status" className="text-sm break-words">Legutóbbi kérésed – {lastRequest.request}</p>}
+              <Textarea id="studio-request" disabled={blocked} maxLength={500} value={editRequest} onChange={e=>setEditRequest(e.target.value)} placeholder="Kezdd kérdéssel, az árat tedd külön sorba."/>
+              <Button disabled={blocked||editRequest.trim().length<2}>Átírás a kérésem szerint</Button>
+            </form>
           )}
           {!offlineDraft && !editing && !published && mode === "simple" && (
             <div className="space-y-3 rounded-xl border p-3">

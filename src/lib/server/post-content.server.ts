@@ -67,6 +67,7 @@ export async function generateFactualPost(
     platforms: string[];
     ctaStyle: string;
     campaignContext?: string;
+    editRequest?: string;
     model?: string;
     requireChannelTags?: boolean;
   },
@@ -193,6 +194,7 @@ export async function generateFactualPost(
         {
           role: "user",
           content: JSON.stringify({
+            editingStyleOnly: input.editRequest,
             brief: input.brief,
             title: input.title,
             platforms: selected,
