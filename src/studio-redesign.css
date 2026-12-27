@@ -163,3 +163,33 @@
   .studio-public .mp-demo-copy { grid-row: 3; }
   .studio-demo-photo { grid-row: 2; }
 }
+
+.studio-split { display:grid; gap:18px; align-items:start; grid-template-columns:minmax(0,1fr); container-type:inline-size }
+.studio-split > * { min-width:0 }
+@media(min-width:1120px) {
+  .studio-split { grid-template-columns:minmax(0,1.45fr) minmax(280px,1fr) }
+  .studio-split > .studio-social, .studio-guide { position:sticky; top:96px }
+}
+.studio-guide, .studio-social { border-radius:20px; overflow-wrap:anywhere; border:1px solid #e3d9ec; color:#302541; background:white; box-shadow:0 6px 24px #32104408 }
+.studio-guide { padding:clamp(18px,2vw,28px); background:linear-gradient(145deg,#f3ecff,#fff6ec); line-height:1.55 }
+.studio-guide > strong { font-size:1.24rem; letter-spacing:-.02em }
+.studio-guide > p { margin:8px 0 16px }
+.studio-note { background:#ffffffde; padding:16px; border-radius:16px 16px 4px 16px; margin-bottom:8px }
+.studio-note p { max-height:12rem; overflow:auto; white-space:pre-wrap; margin-top:6px }
+.studio-guide small,.studio-social small { display:block; font-size:.84rem; color:#675672 }
+.studio-social { overflow:hidden }
+.studio-social header { display:flex; align-items:center; gap:12px; padding:16px 18px }
+.studio-social header span { display:grid; place-items:center; flex:none; width:42px; height:42px; border-radius:50%; background:#4d306d; color:white; font-weight:750 }
+.studio-social-body { display:flex; flex-direction:column; line-height:1.6 }
+.studio-social-body p { padding:0 18px 18px }
+.studio-social-body img { width:100%; max-height:480px; object-fit:contain; background:#f6f3f8 }
+.studio-social-body[data-channel="instagram"] p { order:1; padding-top:12px }
+.studio-thumb { width:56px; height:56px; object-fit:cover; border-radius:12px; flex:none }
+.studio-thumb + .studio-row-icon { display:none }
+.studio-row-text strong.line-clamp-2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+@media(max-width:700px) {
+  .studio-guide { padding:14px 16px }
+  .studio-guide > p { margin:4px 0 }
+  .studio-note, .studio-guide > small { display:none }
+  .studio-split > .mp-workbench form > button:last-child { width:100% }
+}

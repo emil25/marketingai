@@ -198,7 +198,7 @@ export function SignupForm({
             <fieldset disabled={registered} className="space-y-4">
               {privateBeta && (
                 <div>
-                  <Label htmlFor="inviteCode">Van meghívókódod?</Label>
+                  <Label htmlFor="inviteCode">Meghívókód (kötelező)</Label>
                   <Input
                     id="inviteCode"
                     type="password"
@@ -210,7 +210,7 @@ export function SignupForm({
                     className="mt-2"
                   />
                   <p className="mt-2 text-sm text-muted-foreground">
-                    Zárt béta: a kapott meghívókóddal levélmegerősítés nélkül kipróbálhatod.
+                    A meghívódtól kapott kódot írd ide. Ha már van fiókod, válaszd a bejelentkezést.
                   </p>
                 </div>
               )}

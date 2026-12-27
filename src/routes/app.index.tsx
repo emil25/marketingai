@@ -79,7 +79,11 @@ function StudioHome() {
           <a className="studio-create" href="#studio-create"><Plus size={19} /> Új poszt <ArrowDown size={16} /></a>
           <Link className="studio-week-link" to="/app/weekly"><CalendarDays size={18} /> Heti terv <ArrowRight size={16} /></Link>
           {mode === "detailed" && (
-            <a className="studio-week-link" href="#studio-series"><Layers size={18} /> Ötposztos sorozat</a>
+            <a className="studio-week-link" href="#studio-series" onClick={() => {
+              const panel = document.getElementById("studio-series")?.closest("details");
+              if (panel) panel.open = true;
+              requestAnimationFrame(() => document.getElementById("five-post-topic")?.focus());
+            }}><Layers size={18} /> Ötposztos sorozat</a>
           )}
         </div>
       </section>
@@ -106,8 +110,11 @@ function StudioHome() {
               {selected.slice(0, 4).map(({ post, variant, label, text, bucket }) => (
                 <li key={post.id}>
                   <Link className="studio-post" to="/app/posts/$id" params={{ id: post.id }}>
+                    {post.media.filter(asset => asset.mimeType.startsWith("image/")).slice(0, 1).map(asset =>
+                      <img key={asset.id} className="studio-thumb" loading="lazy" src={"/api/media/" + asset.id} alt="" />
+                    )}
                     <span className="studio-row-icon">{bucket === "published" ? <Check size={18} /> : <FileText size={18} />}</span>
-                    <span className="studio-row-text"><strong>{post.title}</strong><small>{label}</small></span>
+                    <span className="studio-row-text"><strong className="line-clamp-2">{post.title}</strong><small>{label} · {dayFormat.format(new Date(post.updatedAt))}</small></span>
                     <ArrowRight size={16} />
                   </Link>
                   {bucket === "ready" && variant && (

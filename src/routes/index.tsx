@@ -14,7 +14,7 @@ export const Route = createFileRoute("/")({
     ]);
     return {
       ...configuration,
-      contactAvailable: Boolean(operator.email),
+      contactAvailable: Boolean(operator.name && operator.address && operator.email),
       siteUrl: operator.origin,
     };
   },

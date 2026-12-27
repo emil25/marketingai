@@ -170,6 +170,9 @@ export function EasyPost({
   const [placeholderValues, setPlaceholderValues] = useState<Record<string, string>>({});
   const generation = useServerFn(generatePostVariants);
   const generateSeries = useServerFn(generateFivePostSeriesDrafts);
+  const [seriesError, setSeriesError] = useState(false);
+  const [reloadSeries, setReloadSeries] = useState(0);
+  const [failedAction, setFailedAction] = useState("");
   const loadSeries = useServerFn(getLatestFivePostSeries);
   useEffect(() => {
     if (initial || mode !== "detailed" || !brand?.id) return;
@@ -177,10 +180,10 @@ export function EasyPost({
     void loadSeries().then((items) => {
       if (active) setSeriesPosts((current) => current.length ? current : items);
     }).catch(() => {
-      // The creator remains usable if an earlier series cannot be loaded.
+      if (active) setSeriesError(true);
     });
     return () => { active = false; };
-  }, [initial, mode, brand?.id, loadSeries]);
+  }, [initial, mode, brand?.id, loadSeries, reloadSeries]);
   const save = useServerFn(updatePost);
   const rewrite = useServerFn(rewritePostVariant);
   const switchChannel = useServerFn(switchPostChannel);
@@ -268,10 +271,12 @@ export function EasyPost({
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(name);
+    setFailedAction("");
     setError("");
     try {
       await action();
     } catch (cause) {
+      setFailedAction(name);
       setError(
         name === "generate" && post
           ? "Az AI most nem válaszol. A mentett ötleted megmaradt; szerkesztheted, vagy később újra próbálhatod."
@@ -610,6 +615,7 @@ export function EasyPost({
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       {!post && (
+        <div className="studio-split">
         <Card className="mp-workbench p-5 md:p-8">
           {embeddedHome
             ? <h2 className="text-2xl font-semibold md:text-3xl">Mit szeretnél ma posztolni?</h2>
@@ -808,11 +814,24 @@ export function EasyPost({
             </>
           )}
         </Card>
+        <aside className="studio-guide" aria-label="Írási segítség">
+          <strong>Írjuk meg együtt</strong>
+          <p role="status">{busy === "generate" ? "Készül a posztod. Amint kész, megnyílik az előnézet." : !idea.trim() ? "Kezdd azzal, amit ma elmondanál egy vásárlónak." : idea.trim().split(/\s+/).length < 4 ? "Melyik termékről vagy szolgáltatásról van szó? Írd hozzá az ötletedhez." : "Ha fontos az ár vagy az időpont, írd bele. A kész szöveget még átírhatod."}</p>
+          <div className="studio-note" aria-hidden="true"><small>{brand.name} · Ötleted</small><p>{idea.trim() || "Itt látod majd, miből indulunk ki."}</p></div>
+          <small>{idea.length} karakter</small>
+        </aside>
+        </div>
       )}
       {!post && mode === "detailed" && (
+        <>
+        {seriesError && !seriesPosts.length && <div role="alert" className="rounded-xl border p-4">
+          A korábbi sorozatot nem sikerült betölteni.{" "}
+          <Button variant="outline" onClick={() => { setSeriesError(false); setReloadSeries(n => n + 1); }}>Betöltés újra</Button>
+        </div>}
         <div ref={seriesResult} tabIndex={-1} hidden={!seriesPosts.length}>
           <FivePostPreview key={seriesPosts[0]?.id} posts={seriesPosts} brand={{ ...brand.profile, name: brand.name }} />
         </div>
+        </>
       )}
       {post && variant && (
         <Card className="space-y-4 p-5 md:p-8">
@@ -893,9 +912,7 @@ export function EasyPost({
               {improvementReasons.map((item, index) => <li key={`${item.change}-${index}`}><strong>{item.change}:</strong> {item.reason}</li>)}
             </ul>
           )}
-          <p className="text-sm text-muted-foreground">
-            {labels[variant.platform]} · {brand.name}
-          </p>
+
           {asksForOfferDetails(post.post.title) && (
             <form
               className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4"
@@ -925,8 +942,8 @@ export function EasyPost({
               </Button>
             </form>
           )}
-          {editing ? (
-            <>
+          <div className={editing ? "studio-split" : ""}>
+          {editing && <div className="space-y-3">
               <label htmlFor="easy-text">Poszt szövege</label>
               <Textarea
                 id="easy-text"
@@ -951,12 +968,15 @@ export function EasyPost({
               >
                 Szerkesztés kész
               </Button>
-            </>
-          ) : (
-            <div className="whitespace-pre-wrap break-words rounded-2xl border bg-secondary/20 p-5 text-base leading-relaxed">
-              {fullText}
-            </div>
-          )}
+            </div>}
+            <article className="studio-social" aria-label="Poszt előnézete">
+              <header><span>{brand.name.slice(0,1).toUpperCase()}</span><div><strong>{brand.name}</strong><small>{labels[variant.platform]} · Előnézet</small></div></header>
+              <div className="studio-social-body" data-channel={variant.platform}>
+                <p className="whitespace-pre-wrap break-words">{editing ? text : fullText}</p>
+                {post.media.filter(asset => asset.mimeType.startsWith("image/")).map(asset => <img key={asset.id} src={"/api/media/" + asset.id} alt="A poszthoz csatolt kép" />)}
+              </div>
+            </article>
+          </div>
           {missing.length > 0 && (
             <div className="rounded-xl border border-amber-300 bg-amber-50 p-4">
               <p className="font-semibold">Ezt még egészítsd ki:</p>
@@ -1261,6 +1281,8 @@ export function EasyPost({
       {error && (
         <div role="alert" className="rounded-xl border border-destructive bg-card p-4">
           <p>{error}</p>
+          {!post && failedAction === "generate" && <Button className="mt-3" disabled={blocked || idea.trim().length < 2 || (mode === "detailed" && !platforms.length)} onClick={() => void create()}>Újrapróbálom</Button>}
+          {!post && failedAction === "series" && mode === "detailed" && <Button className="mt-3" disabled={blocked || seriesTopic.trim().length < 5} onClick={() => void makeFivePostSeries()}>Sorozat újrapróbálása</Button>}
           {editing && (
             <Button
               variant="outline"
