@@ -193,3 +193,56 @@
   .studio-note, .studio-guide > small { display:none }
   .studio-split > .mp-workbench form > button:last-child { width:100% }
 }
+
+/* Public interactive showcase */
+.studio-public .mp-nav {background:#fffdf9ed;backdrop-filter:blur(18px);box-shadow:0 3px 24px #29194708}
+.studio-public .mp-nav .mp-logo {border-radius:11px;transform:rotate(-5deg);background:#56398a}
+.studio-public .mp-nav .mp-button,.studio-public .mp-hero .mp-button {border-radius:99px;background:#503278;color:white;box-shadow:0 6px 18px #41205f21}
+.studio-public .mp-hero .mp-button:hover {background:#352052}
+.studio-public .mp-hero-stage {color:#261b39;background:radial-gradient(ellipse at 87% 68%,#ffddca,transparent 38%),radial-gradient(ellipse at 74% 22%,#dfcef9,transparent 46%),#fffaf5}
+.studio-public .mp-hero {grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);padding-block:clamp(28px,4vw,66px);gap:clamp(24px,4vw,72px)}
+.studio-public .mp-hero-copy {min-width:0}
+.studio-public .mp-hero h1 {font-size:clamp(3rem,6.1vw,5.75rem);letter-spacing:-.043em;max-width:none;line-height:1.02;color:#291c40;margin:20px 0}
+.studio-public .mp-hero h1 em {display:block;color:#73459c}
+.studio-public .mp-hero .mp-pill {background:#fff9;border-color:#e4d6e4;color:#543772}
+.studio-public .mp-hero .mp-pill > span {background:#d05733}
+.studio-public .mp-hero :is(.mp-hero-description,.mp-micro,.mp-text-link) {color:#534561}
+.studio-public .mp-hero .mp-micro svg {color:#653799}
+.launch-brief {margin-top:24px;padding:18px 20px;scroll-margin-top:94px;border:1px solid #e6dce9;border-radius:20px;background:#ffffffc9;box-shadow:0 12px 36px #48234e08}
+.launch-brief strong,.launch-tools button {display:flex;align-items:center;gap:7px}
+.launch-brief strong svg {color:#bd512a}
+.studio-public .launch-brief .mp-demo-switches {display:block;margin:10px 0}
+.studio-public .launch-brief .mp-demo-tabs {display:flex;flex-wrap:wrap;gap:5px}
+.studio-public .launch-brief .mp-demo-tabs button,.studio-public .launch-stage .mp-demo-channel button {background:#f4eef8;color:#513969;border:1px solid transparent;border-radius:12px;padding:7px 12px;font-size:.86rem;min-height:44px}
+.studio-public .launch-brief button[aria-selected=true],.studio-public .launch-stage button[aria-pressed=true] {color:white;background:#442963}
+.launch-brief small {font-size:.68rem;letter-spacing:.1em;font-weight:750;color:#764e89}
+.launch-brief p {font-size:.97rem;line-height:1.48;margin-top:3px}
+.launch-stage {display:grid;justify-items:center;gap:14px;min-width:0}
+.studio-public .launch-stage .mp-demo-channel {display:flex;justify-content:center;gap:4px;padding:4px;border-radius:16px;background:#fff;margin:0}
+.studio-public .launch-stage .mp-example-post {width:min(100%,372px);display:flex;flex-direction:column;gap:0;min-width:0;background:white;overflow:hidden;padding:0;border:7px solid #2d203d;border-radius:34px;box-shadow:0 22px 50px -14px #3a1c5266;margin:0}
+.launch-stage .mp-example-post header {padding:15px 17px;margin:0}
+.launch-stage .mp-example-avatar {background:#563881;color:#fff}
+.studio-public .launch-stage .mp-demo-result {background:white;padding:13px 17px;color:#31293c;min-width:0}
+.launch-stage .mp-demo-result p,.launch-stage textarea {font:inherit;font-size:.94rem;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap;margin:0;max-height:230px;overflow:auto}
+.launch-stage textarea {width:100%;height:160px;padding:7px;border:1px solid #8463af;border-radius:8px;resize:vertical}
+.launch-stage .studio-demo-photo {border-radius:0;aspect-ratio:3/2}
+.launch-stage [data-channel=facebook] .studio-demo-photo {order:1}
+.launch-tools {order:2;display:flex;align-items:center;justify-content:space-evenly;padding:5px;border-top:1px solid #eee6ef}
+.launch-tools button {justify-content:center;min-height:44px;min-width:44px;font-size:.83rem;font-weight:650;color:#51346b;border-radius:10px}
+.launch-tools button:hover {background:#f5eef9}
+.launch-stage > small {color:#50405e;text-align:center;font-size:.8rem}
+.studio-public .mp-hero :is(button,a,textarea):focus-visible {outline:3px solid #ae4826;outline-offset:2px}
+.studio-public .mp-pricing {background:linear-gradient(125deg,#2c1c46,#503371);border-radius:28px}
+.studio-public .mp-price-card {background:#fffcf8;border-radius:22px}
+.studio-public .mp-faq details {border-color:#e5dbe9}
+.studio-public .mp-faq summary {min-height:50px}
+.studio-public .mp-social-card {box-shadow:0 8px 26px #40265e0b}
+@media(max-width:850px){
+ .studio-public .mp-hero {grid-template-columns:minmax(0,1fr);max-width:580px}
+ .studio-public .mp-hero h1 {font-size:clamp(2.55rem,10.5vw,4rem)}
+ .studio-public .mp-hero .mp-text-link {display:none}
+ .studio-public .mp-hero-actions {margin-top:18px}
+ .launch-brief {padding:14px;margin-top:18px}
+ .studio-public .launch-brief .mp-demo-tabs button {flex:auto;padding-inline:6px;font-size:.78rem}
+ .launch-stage .mp-example-post header small {font-size:.72rem}
+}

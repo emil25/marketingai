@@ -10,7 +10,10 @@ import {
   Pause,
   Palette,
   Play,
-  ShieldCheck,
+  Layers,
+  Copy,
+  Pencil,
+  RotateCcw,
   Sparkles,
   WandSparkles,
   X,
@@ -134,9 +137,9 @@ export function LandingPage({
           </p>
         )}
         <div className="mp-hero-stage"><Hero interactiveReady={interactiveReady} /></div>
-        <Features />
-        <SocialPostCarousel />
         <HowItWorks />
+        <SocialPostCarousel />
+        <Features />
         <ProductPreview interactiveReady={interactiveReady} />
         <p
           className="mp-container pb-5 text-center text-sm text-muted-foreground"
@@ -255,6 +258,22 @@ function Hero({ interactiveReady }: { interactiveReady: boolean }) {
   const [demoChannel, setDemoChannel] = useState<"facebook" | "instagram">("facebook");
   const demo = LANDING_DEMOS[activeDemoIndex];
   const art = LANDING_SOCIAL_POSTS[activeDemoIndex];
+  const [drafts, setDrafts] = useState<Record<string,string>>({});
+  const [editing, setEditing] = useState(false);
+  const [notice, setNotice] = useState("");
+  const key = demo.id + demoChannel;
+  const sample = demo.copy[demoChannel].hu;
+  const current = drafts[key] ?? sample;
+  useEffect(() => { setEditing(false); setNotice(""); }, [key]);
+  async function copyDemo() {
+    try {
+      await navigator.clipboard.writeText(current);
+      setNotice(translate("landing.demo.copied"));
+    } catch {
+      setEditing(true);
+      setNotice(translate("landing.demo.manual"));
+    }
+  }
 
   function onProfessionKeyDown(index: number, event: ReactKeyboardEvent<HTMLButtonElement>) {
     const key = event.key;
@@ -290,13 +309,8 @@ function Hero({ interactiveReady }: { interactiveReady: boolean }) {
           <Check size={15} /> {translate("landing.hero.noCard")} <span>·</span>{" "}
           {translate("landing.hero.noConnection")}
         </p>
-      </div>
-      <div className="mp-hero-visual" id="mp-preview-demo">
-        <div className="mp-visual-heading">
-          <span>
-            <Sparkles size={17} /> {translate("landing.hero.previewTitle")}
-          </span>
-        </div>
+        <div className="launch-brief" id="mp-preview-demo">
+          <strong><Sparkles size={17}/>{translate("landing.demo.try")}</strong>
         <div className="mp-demo-switches">
           <div
             className="mp-demo-tabs"
@@ -321,6 +335,13 @@ function Hero({ interactiveReady }: { interactiveReady: boolean }) {
             ))}
           </div>
         </div>
+          <div role="tabpanel" id="landing-demo-panel" aria-labelledby={"landing-demo-tab-"+activeDemoIndex} tabIndex={0}>
+            <small>{translate("landing.hero.ideaLabel")}</small>
+            <p>„{demo.idea}”</p>
+          </div>
+        </div>
+      </div>
+      <div className="launch-stage">
         <div className="mp-demo-channel" role="group" aria-label={translate("landing.hero.channelAria")}>
           {(["facebook", "instagram"] as const).map((channel) => (
             <button
@@ -334,7 +355,7 @@ function Hero({ interactiveReady }: { interactiveReady: boolean }) {
             </button>
           ))}
         </div>
-        <article className="mp-example-post" aria-label={translate("landing.hero.previewAria")}>
+        <article className="mp-example-post" data-channel={demoChannel} aria-label={translate("landing.hero.previewAria")}>
           <header>
             <span className="mp-example-avatar" aria-hidden="true">
               {demo.brand.slice(0, 1)}
@@ -346,33 +367,19 @@ function Hero({ interactiveReady }: { interactiveReady: boolean }) {
               </small>
             </div>
           </header>
-          <div
-            className="mp-demo-copy"
-            id="landing-demo-panel"
-            role="tabpanel"
-            aria-labelledby={`landing-demo-tab-${activeDemoIndex}`}
-            tabIndex={0}
-          >
-            <div className="mp-demo-prompt">
-              <small>{translate("landing.hero.ideaLabel")}</small>
-              <p>„{demo.idea}”</p>
-            </div>
-            <div className="mp-demo-result">
-              <small>{translate("landing.hero.resultLabel")}</small>
-              <p key={`${demo.id}-${demoChannel}`} aria-live="polite">
-                {demo.copy[demoChannel].hu}
-              </p>
-            </div>
+          <img className="studio-demo-photo" src={"/images/studio/"+art.art+".jpg"} alt="" width={840} height={560} />
+          <div className="mp-demo-result">
+            {editing ? <textarea autoFocus aria-label={translate("landing.demo.edit")} value={current} maxLength={1200}
+              onChange={event => {setDrafts({...drafts,[key]:event.target.value});setNotice("")}} />
+              : <p key={key} aria-live="polite">{current}</p>}
           </div>
-          <img className="studio-demo-photo" src={`/images/studio/${art.art}.jpg`}
-            alt="" width={840} height={560} decoding="async" />
+          <div className="launch-tools">
+            <button type="button" onClick={()=>{setEditing(!editing);setNotice("")}}><Pencil size={15}/>{translate(editing?"landing.demo.done":"landing.demo.edit")}</button>
+            <button type="button" disabled={!current.trim()} onClick={()=>void copyDemo()}><Copy size={15}/>{translate("landing.demo.copy")}</button>
+            {current!==sample && <button type="button" aria-label={translate("landing.demo.reset")} title={translate("landing.demo.reset")} onClick={()=>{setDrafts({...drafts,[key]:sample});setNotice("")}}><RotateCcw size={16}/></button>}
+          </div>
         </article>
-        <div className="mp-visual-foot">
-          <span>
-            <Check size={16} /> {translate("landing.hero.previewEditable")}
-          </span>
-          <small>{translate("landing.hero.previewNote")}</small>
-        </div>
+        <small role="status">{notice||translate("landing.demo.note")}</small>
       </div>
     </section>
   );
@@ -592,7 +599,7 @@ function Features() {
               text: translate("landing.feature.two.text"),
             },
             {
-              icon: ShieldCheck,
+              icon: Layers,
               title: translate("landing.feature.three.title"),
               text: translate("landing.feature.three.text"),
             },

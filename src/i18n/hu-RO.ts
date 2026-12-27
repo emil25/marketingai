@@ -4,9 +4,9 @@ export const huRO = {
   "landing.title": "Legyen mit",
   "landing.titleAccent": "posztolnod.",
   "landing.description":
-    "Írj egy mondatot a vállalkozásodról. Készíts belőle posztot Facebookra vagy Instagramra, és tervezd meg előre a hetedet.",
+    "Írd le, mi történik ma a vállalkozásodban. A MarketingPilot megírja a posztot a te hangodon. Te átnézed és kiteszed.",
   "landing.examples": "Pékség · Cukrászda · Panzió · Fodrászat · Autószerelő · Fogászat",
-  "landing.metaTagline": "Egy mondatból kész poszt. Percek alatt.",
+  "landing.metaTagline": "Írd át egy kéréssel. Percek alatt.",
   "landing.metaDescription":
     "Leírod az ötleted, a poszt a te hangodon készül el, te átnézed és kiteszed. Posztok és heti terv erdélyi kisvállalkozóknak.",
   "landing.socialDescription":
@@ -58,9 +58,17 @@ export const huRO = {
     "Zárt béta: meghívókóddal próbálhatod ki. A kódot a regisztrációnál kérjük.",
   "landing.footer.beta": "Díjmentes béta",
   "landing.footer.operator": "Ki áll mögötte? Üzemeltető és kapcsolat",
+  "landing.demo.try": "Próbáld ki egy mintával",
+  "landing.demo.edit": "Szerkesztés",
+  "landing.demo.done": "Kész",
+  "landing.demo.copy": "Másolás",
+  "landing.demo.reset": "Eredeti minta visszaállítása",
+  "landing.demo.copied": "A szöveg a vágólapon van.",
+  "landing.demo.manual": "Jelöld ki a szöveget, és másold ki kézzel.",
+  "landing.demo.note": "A mintát szabadon átírhatod. Frissítéskor visszaáll.",
   "landing.hero.ideaLabel": "TE EZT ÍROD",
   "landing.hero.tryFree": "Kipróbálom ingyen",
-  "landing.hero.how": "Megnézem, hogyan működik",
+  "landing.hero.how": "Megnézem a mintát",
   "landing.hero.noCard": "Bankkártya nélkül",
   "landing.hero.noConnection": "Facebook-kapcsolat sem kell",
   "landing.hero.previewTitle": "Ilyen posztot készíthetsz",
@@ -137,24 +145,24 @@ export const huRO = {
   "landing.features.title2": "és a heti tervezéshez",
   "landing.feature.one.title": "Egy mondatból kész poszt",
   "landing.feature.one.text":
-    "Nem kell külön választgatnod: a vállalkozásod mentett adataiból indulunk.",
-  "landing.feature.two.title": "A vállalkozásod hangján",
+    "„Legyen rövidebb, és kezdődjön kérdéssel.” Így is kérhetsz új változatot a mentett posztodból.",
+  "landing.feature.two.title": "Saját fotóból képes poszt",
   "landing.feature.two.text":
-    "A termékeid, a közönséged és a megadott hangnem adja a kiindulást. A szöveget te ellenőrzöd.",
-  "landing.feature.three.title": "A hiányzó adatot jelzi",
+    "Vágd álló vagy négyzetes formára a képed, írj rá egy rövid feliratot, és kérj hozzá posztötletet.",
+  "landing.feature.three.title": "Egy témából öt poszt",
   "landing.feature.three.text":
-    "Ha hiányzik például a cím vagy az ár, kitöltendő mezőt kérünk. A hiányos poszt nem jelölhető késznek; az AI szövegét mindig nézd át.",
+    "Részletes módban öt különböző nézőpontból mutathatod be az ajánlatodat. Lapozz végig a sorozaton, és szerkeszd a képeket.",
   "landing.feature.four.title": "Heti terv egy kattintással",
   "landing.feature.four.text":
     "A vállalkozásodhoz illő 3–4 poszt javaslata. Külön megnyithatod, szerkesztheted és másolhatod őket.",
-  "landing.continuity.title": "A posztolás könnyen elmarad, ha mindent egyedül csinálsz.",
+  "landing.continuity.title": "Hiányzik az ár vagy a cím?",
   "landing.continuity.text":
-    "A heti tervben előre látod a következő 3–4 posztötletedet. Amikor van pár perced, megnyitod az egyiket, átnézed, és kiteszed.",
+    "A szögletes zárójelben hagyott adatokat a poszt alatt pótolhatod. Közzététel előtt mindig nézd át a szöveget.",
   "landing.pricing.eyebrow": "Ingyenes belépés, bankkártya nélkül",
   "landing.pricing.title": "Kezdd egy poszttal.",
   "landing.pricing.free": "A béta díjmentes. Nincs fizetés, nincs automatikus terhelés.",
   "landing.pricing.limit":
-    "A generálás használati limitekhez és szolgáltatói keretekhez kötött. A béta nem korlátlan, és nem ígéret örök ingyenességre.",
+    "A béta alatt naponta korlátozott számú szöveget készíthetsz.",
   "landing.pricing.exclusions": "Amit most még nem kapsz",
   "landing.pricing.noPublishing":
     "Automatikus Facebook- és Instagram-közzététel: a kapcsolat előkészítés alatt áll.",
